@@ -1,0 +1,56 @@
+{
+  app: {
+    signingConfigs: [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/zhangmengchun/.ohos/config/default_IPSubnetCalculator_IdV9lmOsefQay5Ssja58K2JBB5UOBnCZe-hf3Q-e758=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BF964B353B83CFF788614B2A0D1FBF452615243301F68524BF8F5B0B4E8A498AE5E625A70D1D533",
+          "profile": "/Users/zhangmengchun/.ohos/config/default_IPSubnetCalculator_IdV9lmOsefQay5Ssja58K2JBB5UOBnCZe-hf3Q-e758=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/zhangmengchun/.ohos/config/default_IPSubnetCalculator_IdV9lmOsefQay5Ssja58K2JBB5UOBnCZe-hf3Q-e758=.p12",
+          "storePassword": "0000001BF762BD5F951A486153AC0CA86EA4C4BB0177DC3E44FACD13CE948899A47A4CE5772FAB1BCAE0DF"
+        }
+      }
+    ],
+    products: [
+      {
+        name: 'default',
+        signingConfig: 'default',
+        targetSdkVersion: '26.0.0',
+        compatibleSdkVersion: '26.0.0',
+        runtimeOS: 'HarmonyOS',
+        buildOption: {
+          strictMode: {
+            caseSensitiveCheck: true,
+            useNormalizedOHMUrl: true,
+          },
+        },
+      },
+    ],
+    buildModeSet: [
+      {
+        name: 'debug',
+      },
+      {
+        name: 'release',
+      },
+    ],
+  },
+  modules: [
+    {
+      name: 'entry',
+      srcPath: './entry',
+      targets: [
+        {
+          name: 'default',
+          applyToProducts: [
+            'default',
+          ],
+        },
+      ],
+    },
+  ],
+}

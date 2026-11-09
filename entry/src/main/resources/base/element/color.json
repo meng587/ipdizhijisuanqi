@@ -1,0 +1,88 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "primary_color",
+      "value": "#3D7BFF"
+    },
+    {
+      "name": "card_bg_color",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "text_primary_color",
+      "value": "#1F2430"
+    },
+    {
+      "name": "text_secondary_color",
+      "value": "#8A93A6"
+    },
+    {
+      "name": "input_bg_color",
+      "value": "#F5F7FA"
+    },
+    {
+      "name": "slider_track_color",
+      "value": "#E5E9F2"
+    },
+    {
+      "name": "divider_color",
+      "value": "#EEEFF2"
+    },
+    {
+      "name": "error_bg_color",
+      "value": "#FDECEC"
+    },
+    {
+      "name": "error_text_color",
+      "value": "#E84026"
+    },
+    {
+      "name": "gradient_start_color",
+      "value": "#3D7BFF"
+    },
+    {
+      "name": "gradient_end_color",
+      "value": "#10141F"
+    },
+    {
+      "name": "card_shadow_color",
+      "value": "#162F6BFF"
+    },
+    {
+      "name": "button_shadow_color",
+      "value": "#660B1B3D"
+    },
+    {
+      "name": "primary_soft_color",
+      "value": "#143D7BFF"
+    },
+    {
+      "name": "frosted_tint_color",
+      "value": "#59FFFFFF"
+    },
+    {
+      "name": "page_bg_color",
+      "value": "#F4F6FA"
+    },
+    {
+      "name": "card_border_color",
+      "value": "#0F000000"
+    },
+    {
+      "name": "primary_soft_end_color",
+      "value": "#147B4DFF"
+    },
+    {
+      "name": "page_bg_top_color",
+      "value": "#E9EFFB"
+    },
+    {
+      "name": "vendor_action_color",
+      "value": "#00988C"
+    }
+  ]
+}

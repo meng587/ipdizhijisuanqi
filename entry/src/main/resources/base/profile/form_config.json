@@ -1,0 +1,20 @@
+{
+  "forms": [
+    {
+      "name": "QuickEntryCard",
+      "description": "$string:QuickEntryCard_desc",
+      "src": "./ets/widget/pages/QuickEntryCard.ets",
+      "uiSyntax": "arkts",
+      "isDynamic": true,
+      "isDefault": true,
+      "updateEnabled": false,
+      "supportDimensions": [
+        "1*2",
+        "2*2",
+        "2*4"
+      ],
+      "defaultDimension": "2*2",
+      "formConfigAbility": "ability://EntryEditAbility"
+    }
+  ]
+}

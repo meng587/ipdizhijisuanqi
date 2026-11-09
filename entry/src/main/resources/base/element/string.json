@@ -1,0 +1,84 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "IP地址计算器"
+    },
+    {
+      "name": "QuickEntryCard_name",
+      "value": "快捷入口"
+    },
+    {
+      "name": "QuickEntryCard_desc",
+      "value": "IP地址计算器快捷入口，一键直达常用网络工具"
+    },
+    {
+      "name": "EntryFormAbility_label",
+      "value": "快捷入口"
+    },
+    {
+      "name": "EntryFormAbility_desc",
+      "value": "IP地址计算器桌面快捷入口卡片"
+    },
+    {
+      "name": "EntryEditAbility_label",
+      "value": "卡片设置"
+    },
+    {
+      "name": "EntryEditAbility_desc",
+      "value": "IP地址计算器卡片设置"
+    },
+    {
+      "name": "card_settings_title",
+      "value": "卡片设置"
+    },
+    {
+      "name": "card_settings_selected_title",
+      "value": "已选功能"
+    },
+    {
+      "name": "card_settings_selected_count",
+      "value": "已选 %d/6"
+    },
+    {
+      "name": "card_settings_available_title",
+      "value": "可添加功能"
+    },
+    {
+      "name": "card_settings_drag_hint",
+      "value": "长按已选功能可拖动调整顺序"
+    },
+    {
+      "name": "card_settings_capacity_hint",
+      "value": "2x2 卡片按顺序显示前 4 个，2x4 卡片显示前 6 个，1x2 卡片直达主页"
+    },
+    {
+      "name": "card_settings_refresh_button",
+      "value": "立即刷新桌面卡片"
+    },
+    {
+      "name": "card_settings_refresh_result",
+      "value": "已刷新 %d 张卡片，失败 %d 张"
+    },
+    {
+      "name": "card_settings_no_cards",
+      "value": "暂无已添加的桌面卡片"
+    },
+    {
+      "name": "card_settings_limit_upper",
+      "value": "最多可选择 6 个功能"
+    },
+    {
+      "name": "card_settings_limit_lower",
+      "value": "至少保留 1 个功能"
+    }
+  ]
+}
