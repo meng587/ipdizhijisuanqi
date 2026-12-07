@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.zmc.ipsubnetcalculator",
     "vendor": "zmc",
-    "versionCode": 1000013,
-    "versionName": "1.8.0",
+    "versionCode": 1000015,
+    "versionName": "1.9.1",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }

@@ -83,6 +83,30 @@
     {
       "name": "vendor_action_color",
       "value": "#2FBFAF"
+    },
+    {
+      "name": "success_text_color",
+      "value": "#2FBFAF"
+    },
+    {
+      "name": "warn_text_color",
+      "value": "#F5A623"
+    },
+    {
+      "name": "success_soft_color",
+      "value": "#332FBFAF"
+    },
+    {
+      "name": "warn_soft_color",
+      "value": "#33F5A623"
+    },
+    {
+      "name": "danger_soft_color",
+      "value": "#33FF8A7A"
+    },
+    {
+      "name": "neutral_soft_color",
+      "value": "#339AA3B8"
     }
   ]
 }

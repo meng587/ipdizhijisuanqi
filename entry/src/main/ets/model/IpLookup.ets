@@ -10,6 +10,7 @@ interface IpApiRaw {
   message: string;
   query: string;
   country: string;
+  countryCode: string;
   regionName: string;
   city: string;
   isp: string;
@@ -53,6 +54,26 @@ const BAIDU_FOREIGN_COUNTRIES: string[] = ['日本', '韩国', '朝鲜', '蒙古
   '捷克', '匈牙利', '爱尔兰', '美国', '加拿大', '墨西哥', '巴西', '阿根廷', '智利',
   '澳大利亚', '新西兰', '南非', '埃及'];
 
+const CHINESE_COUNTRY_NAMES: string[] = ['中国', '香港', '台湾', '澳门'].concat(BAIDU_FOREIGN_COUNTRIES);
+const CHINESE_COUNTRY_CODES: string[] = ['CN', 'HK', 'TW', 'MO',
+  'JP', 'KR', 'KP', 'MN', 'VN', 'LA', 'KH',
+  'TH', 'MM', 'MY', 'SG', 'ID', 'ID', 'PH', 'IN', 'PK',
+  'BD', 'NP', 'LK', 'KZ', 'IR', 'IQ', 'SA', 'AE',
+  'IL', 'TR', 'RU', 'UA', 'GB', 'FR', 'DE', 'IT', 'ES',
+  'PT', 'NL', 'BE', 'CH', 'AT', 'SE', 'NO', 'FI', 'DK', 'PL',
+  'CZ', 'HU', 'IE', 'US', 'CA', 'MX', 'BR', 'AR', 'CL',
+  'AU', 'NZ', 'ZA', 'EG'];
+
+function chineseCountryToCode(name: string): string {
+  const v: string = name.trim();
+  for (let i = 0; i < CHINESE_COUNTRY_NAMES.length; i++) {
+    if (v.startsWith(CHINESE_COUNTRY_NAMES[i])) {
+      return CHINESE_COUNTRY_CODES[i];
+    }
+  }
+  return '—';
+}
+
 export class IpLocationInfo {
   readonly query: string;
   readonly country: string;
@@ -60,14 +81,17 @@ export class IpLocationInfo {
   readonly city: string;
   readonly isp: string;
   readonly timezone: string;
+  readonly countryCode: string;
 
-  constructor(query: string, country: string, region: string, city: string, isp: string, timezone: string) {
+  constructor(query: string, country: string, region: string, city: string, isp: string, timezone: string,
+    countryCode: string) {
     this.query = query;
     this.country = country;
     this.region = region;
     this.city = city;
     this.isp = isp;
     this.timezone = timezone;
+    this.countryCode = countryCode;
   }
 }
 
@@ -223,12 +247,14 @@ export function buildDisplayResults(results: IpSourceResult[]): IpDisplayResult[
     const queries: string[] = [];
     const isps: string[] = [];
     const timezones: string[] = [];
+    const codes: string[] = [];
     for (let j: number = 0; j < group.infos.length; j++) {
       const info: IpLocationInfo = group.infos[j];
       queries.push(info.query);
       countries.push(info.country);
       regions.push(info.region);
       cities.push(info.city);
+      codes.push(info.countryCode);
       if (!isMissing(info.isp) && isps.indexOf(info.isp) < 0) {
         isps.push(info.isp);
       }
@@ -237,7 +263,7 @@ export function buildDisplayResults(results: IpSourceResult[]): IpDisplayResult[
       }
     }
     const mergedInfo: IpLocationInfo = new IpLocationInfo(firstKnown(queries), firstKnown(countries),
-      firstKnown(regions), firstKnown(cities), '', '');
+      firstKnown(regions), firstKnown(cities), '', '', firstKnown(codes));
     const title: string = group.infos.length === 1
       ? group.names[0]
       : `${group.infos.length} 个数据源结果一致`;
@@ -299,11 +325,12 @@ async function fetchPconline(ip: string): Promise<IpLocationInfo> {
     const queryIp: string = orDash(raw.ip) === '—' ? ip : raw.ip;
     if (raw.err === 'noprovince') {
       const countryText: string = raw.addr.trim();
-      return new IpLocationInfo(queryIp, countryText.length > 0 ? countryText : '境外', '—', '—', '—', '—');
+      return new IpLocationInfo(queryIp, countryText.length > 0 ? countryText : '境外', '—', '—', '—', '—',
+        chineseCountryToCode(countryText));
     }
     const ispText: string = extractIspFromAddr(raw.addr);
     return new IpLocationInfo(queryIp, '中国', orDash(raw.pro), orDash(raw.city),
-      ispText.length > 0 ? ispText : '—', '—');
+      ispText.length > 0 ? ispText : '—', '—', 'CN');
   } finally {
     httpRequest.destroy();
   }
@@ -311,7 +338,7 @@ async function fetchPconline(ip: string): Promise<IpLocationInfo> {
 
 async function fetchIpApi(ip: string): Promise<IpLocationInfo> {
   const base: string = ip.length > 0 ? `http://ip-api.com/json/${ip}` : 'http://ip-api.com/json/';
-  const url: string = `${base}?lang=zh-CN&fields=status,message,query,country,regionName,city,isp,timezone`;
+  const url: string = `${base}?lang=zh-CN&fields=status,message,query,country,countryCode,regionName,city,isp,timezone`;
   hilog.info(0x0000, TAG, 'ip-api request');
   const httpRequest: http.HttpRequest = http.createHttp();
   try {
@@ -332,7 +359,7 @@ async function fetchIpApi(ip: string): Promise<IpLocationInfo> {
       throw new Error(raw.message.length > 0 ? raw.message : '查询失败');
     }
     return new IpLocationInfo(orDash(raw.query), orDash(raw.country), orDash(raw.regionName),
-      orDash(raw.city), orDash(raw.isp), orDash(raw.timezone));
+      orDash(raw.city), orDash(raw.isp), orDash(raw.timezone), orDash(raw.countryCode).toUpperCase());
   } finally {
     httpRequest.destroy();
   }
@@ -357,13 +384,19 @@ async function fetchIpInfo(ip: string): Promise<IpLocationInfo> {
       : JSON.stringify(response.result);
     const raw: IpInfoRaw = JSON.parse(body) as IpInfoRaw;
     return new IpLocationInfo(orDash(raw.ip), orDash(raw.country), orDash(raw.region),
-      orDash(raw.city), orDash(raw.org), orDash(raw.timezone));
+      orDash(raw.city), orDash(raw.org), orDash(raw.timezone),
+      typeof raw.country === 'string' && raw.country.length === 2 ? raw.country.toUpperCase() : '—');
   } finally {
     httpRequest.destroy();
   }
 }
 
-async function fetchSelfIpv4(): Promise<string> {
+interface SelfIpApiRaw {
+  status: string;
+  query: string;
+}
+
+export async function fetchSelfIpv4(): Promise<string> {
   const httpRequest: http.HttpRequest = http.createHttp();
   try {
     const response: http.HttpResponse = await httpRequest.request('https://ip.3322.net', {
@@ -372,18 +405,41 @@ async function fetchSelfIpv4(): Promise<string> {
       readTimeout: 5000,
       usingCache: false
     });
-    if (response.responseCode !== 200) {
-      throw new Error(`3322 返回 ${response.responseCode}`);
+    if (response.responseCode === 200) {
+      const body: string = typeof response.result === 'string' ? response.result : '';
+      const ip: string = body.trim();
+      if (ip.length > 0 && ip.indexOf('.') >= 0) {
+        return ip;
+      }
     }
-    const body: string = typeof response.result === 'string' ? response.result : '';
-    const ip: string = body.trim();
-    if (ip.length === 0 || ip.indexOf('.') < 0) {
-      throw new Error('未获取到 IPv4 出口');
-    }
-    return ip;
+  } catch (error) {
+    const err = error as BusinessError;
+    hilog.warn(0x0000, TAG, `3322 failed: code=${err.code} msg=${err.message}`);
   } finally {
     httpRequest.destroy();
   }
+  const fallbackRequest: http.HttpRequest = http.createHttp();
+  try {
+    const response: http.HttpResponse = await fallbackRequest.request('http://ip-api.com/json/?fields=status,query', {
+      expectDataType: http.HttpDataType.STRING,
+      connectTimeout: 5000,
+      readTimeout: 5000,
+      usingCache: false
+    });
+    if (response.responseCode === 200) {
+      const body: string = typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
+      const raw: SelfIpApiRaw = JSON.parse(body) as SelfIpApiRaw;
+      if (raw.status === 'success' && typeof raw.query === 'string' && raw.query.indexOf('.') >= 0) {
+        return raw.query;
+      }
+    }
+  } catch (error) {
+    const err = error as BusinessError;
+    hilog.warn(0x0000, TAG, `ip-api self failed: code=${err.code} msg=${err.message}`);
+  } finally {
+    fallbackRequest.destroy();
+  }
+  return '';
 }
 
 function parseBaiduLocation(location: string, queryIp: string): IpLocationInfo {
@@ -404,33 +460,34 @@ function parseBaiduLocation(location: string, queryIp: string): IpLocationInfo {
   if (shengIdx >= 0) {
     const city: string = place.substring(shengIdx + 1);
     return new IpLocationInfo(queryIp, '中国', place.substring(0, shengIdx + 1),
-      city.length > 0 ? city : '—', isp, '—');
+      city.length > 0 ? city : '—', isp, '—', 'CN');
   }
   const zizhiIdx: number = place.indexOf('自治区');
   if (zizhiIdx >= 0) {
     const city: string = place.substring(zizhiIdx + 3);
     return new IpLocationInfo(queryIp, '中国', place.substring(0, zizhiIdx + 3),
-      city.length > 0 ? city : '—', isp, '—');
+      city.length > 0 ? city : '—', isp, '—', 'CN');
   }
   const tebieIdx: number = place.indexOf('特别行政区');
   if (tebieIdx >= 0) {
     const city: string = place.substring(tebieIdx + 5);
     return new IpLocationInfo(queryIp, '中国', place.substring(0, tebieIdx + 5),
-      city.length > 0 ? city : '—', isp, '—');
+      city.length > 0 ? city : '—', isp, '—', 'CN');
   }
   const shiIdx: number = place.indexOf('市');
   if (shiIdx >= 1 && shiIdx <= 2) {
     const city: string = place.substring(shiIdx + 1);
     return new IpLocationInfo(queryIp, '中国', place.substring(0, shiIdx + 1),
-      city.length > 0 ? city : '—', isp, '—');
+      city.length > 0 ? city : '—', isp, '—', 'CN');
   }
   for (let i: number = 0; i < BAIDU_FOREIGN_COUNTRIES.length; i++) {
     const c: string = BAIDU_FOREIGN_COUNTRIES[i];
     if (place.startsWith(c) && place.length > c.length) {
-      return new IpLocationInfo(queryIp, c, '—', place.substring(c.length), '—', '—');
+      return new IpLocationInfo(queryIp, c, '—', place.substring(c.length), '—', '—',
+        chineseCountryToCode(c));
     }
   }
-  return new IpLocationInfo(queryIp, place, '—', '—', '—', '—');
+  return new IpLocationInfo(queryIp, place, '—', '—', '—', '—', chineseCountryToCode(place));
 }
 
 async function fetchBaidu(ip: string): Promise<IpLocationInfo> {

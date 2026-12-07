@@ -25,7 +25,7 @@ export function buildHexPayload(hexText: string): Uint8Array | null {
   let cleaned: string = '';
   for (let i: number = 0; i < hexText.length; i++) {
     const ch: string = hexText.charAt(i);
-    if (ch === ' ' || ch === ':' || ch === '-' || ch === ',') {
+    if (ch === ' ' || ch === ':' || ch === '-' || ch === ',' || ch === '\n' || ch === '\r' || ch === '\t') {
       continue;
     }
     if ('0123456789abcdefABCDEF'.indexOf(ch) < 0) {
