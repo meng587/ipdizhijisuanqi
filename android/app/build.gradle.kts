@@ -12,8 +12,8 @@ android {
         applicationId = "com.zmc.ipsubnetcalculator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 1000015
+        versionName = "1.9.1"
     }
 
     buildTypes {
