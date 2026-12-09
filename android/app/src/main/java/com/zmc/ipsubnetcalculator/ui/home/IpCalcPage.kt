@@ -2,17 +2,16 @@ package com.zmc.ipsubnetcalculator.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -26,8 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,20 +58,32 @@ import com.zmc.ipsubnetcalculator.ui.components.DetailOverlayArea
 import com.zmc.ipsubnetcalculator.ui.components.ErrorRowArea
 import com.zmc.ipsubnetcalculator.ui.components.InputError
 import com.zmc.ipsubnetcalculator.ui.components.ResultCardArea
+import com.zmc.ipsubnetcalculator.ui.components.ScrollDeltaReporter
 import com.zmc.ipsubnetcalculator.ui.components.SectionLabel
 import com.zmc.ipsubnetcalculator.ui.rememberPerformCopy
 import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 import java.math.BigInteger
 import kotlin.math.roundToInt
 
-/** 主页 IP 计算器区（IPv4/IPv6 子网计算）：移植自 HarmonyOS Index.ets 的 IP 计算部分 */
+/** 主页 IPv4 计算页（对应鸿蒙 Index.ets Swiper 第 1 页） */
 @Composable
-fun IpCalcSection() {
+fun IpV4Page(onScrollDelta: (Int) -> Unit) {
+    IpCalcPage(isIpv6 = false, onScrollDelta = onScrollDelta)
+}
+
+/** 主页 IPv6 计算页（对应鸿蒙 Index.ets Swiper 第 2 页） */
+@Composable
+fun IpV6Page(onScrollDelta: (Int) -> Unit) {
+    IpCalcPage(isIpv6 = true, onScrollDelta = onScrollDelta)
+}
+
+/** IP 子网计算页（IPv4/IPv6 二合一）：移植自 HarmonyOS Index.ets */
+@Composable
+private fun IpCalcPage(isIpv6: Boolean, onScrollDelta: (Int) -> Unit) {
     val c = LocalAppColors.current
     val view = LocalView.current
     val performCopy = rememberPerformCopy()
 
-    var activeMode by remember { mutableIntStateOf(0) }
     var ipV4Text by remember { mutableStateOf("192.168.1.10") }
     var ipV6Text by remember { mutableStateOf("2001:db8::1") }
     var v4MaskText by remember { mutableStateOf("24") }
@@ -228,9 +237,9 @@ fun IpCalcSection() {
     }
 
     fun doCalculate() {
-        if (activeMode == 1) {
+        if (isIpv6) {
             calculateV6()
-        } else if (activeMode == 0) {
+        } else {
             calculateV4()
         }
     }
@@ -271,17 +280,6 @@ fun IpCalcSection() {
         showDetail = false
     }
 
-    fun switchMode(targetMode: Int) {
-        if (activeMode == targetMode) {
-            return
-        }
-        Haptics.tick(view)
-        activeMode = targetMode
-        if (targetMode != 3) {
-            doCalculate()
-        }
-    }
-
     fun copyRowValue(rowId: String, text: String) {
         val feedback = CopyFeedback()
         feedback.onCopied = { copiedId -> copiedRowId = copiedId }
@@ -293,25 +291,24 @@ fun IpCalcSection() {
         updateV6Preview(64)
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
+    val scrollState = rememberScrollState()
+    ScrollDeltaReporter(scrollState = scrollState, onScrollDelta = onScrollDelta)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 108.dp)
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
-            contentAlignment = Alignment.Center
+                .clip(RoundedCornerShape(16.dp))
+                .background(c.cardBg)
+                .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
+                .padding(12.dp)
         ) {
-            ModeTabBar(activeMode = activeMode, onModeClick = { targetMode -> switchMode(targetMode) })
-        }
-        if (activeMode == 0) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(c.cardBg)
-                    .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
-                    .padding(12.dp)
-            ) {
+            if (!isIpv6) {
                 SectionLabel(labelText = "IP 地址")
                 AppTextField(
                     value = ipV4Text,
@@ -372,26 +369,7 @@ fun IpCalcSection() {
                         .fillMaxWidth()
                         .padding(top = 2.dp)
                 )
-            }
-            CalcButtonArea(onCalcClick = { doCalculate() })
-            ErrorRowArea(errorText = errorText)
-            ResultCardArea(
-                resultRows = resultList,
-                heroVisible = activeMode == 0 && !showDetail,
-                copiedRowId = copiedRowId,
-                onOpenDetail = { openDetail() },
-                onCopyRow = { rowId, text, _, _ -> copyRowValue(rowId, text) }
-            )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(c.cardBg)
-                    .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
-                    .padding(12.dp)
-            ) {
+            } else {
                 SectionLabel(labelText = "IPv6 地址")
                 AppTextField(
                     value = ipV6Text,
@@ -453,16 +431,17 @@ fun IpCalcSection() {
                         .padding(top = 2.dp)
                 )
             }
-            CalcButtonArea(onCalcClick = { doCalculate() })
-            ErrorRowArea(errorText = errorText)
-            ResultCardArea(
-                resultRows = resultList,
-                heroVisible = activeMode == 1 && !showDetail,
-                copiedRowId = copiedRowId,
-                onOpenDetail = { openDetail() },
-                onCopyRow = { rowId, text, _, _ -> copyRowValue(rowId, text) }
-            )
         }
+        CalcButtonArea(onCalcClick = { doCalculate() })
+        ErrorRowArea(errorText = errorText)
+        ResultCardArea(
+            resultRows = resultList,
+            heroVisible = !showDetail,
+            copiedRowId = copiedRowId,
+            onOpenDetail = { openDetail() },
+            onCopyRow = { rowId, text, _, _ -> copyRowValue(rowId, text) }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
     }
 
     if (showDetail) {
@@ -478,52 +457,5 @@ fun IpCalcSection() {
                 onCopyRow = { rowId, text, _, _ -> copyRowValue(rowId, text) }
             )
         }
-    }
-}
-
-@Composable
-private fun ModeTabBar(activeMode: Int, onModeClick: (Int) -> Unit) {
-    val c = LocalAppColors.current
-    Box(
-        modifier = Modifier
-            .width(164.dp)
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(c.frostedTint)
-            .border(1.dp, c.cardBorder, RoundedCornerShape(24.dp))
-            .padding(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = (activeMode * 78).dp)
-                .width(78.dp)
-                .height(40.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd)))
-        )
-        Row {
-            ModeTabItem(itemLabel = "IPv4", itemSelected = activeMode == 0, onItemClick = { onModeClick(0) })
-            ModeTabItem(itemLabel = "IPv6", itemSelected = activeMode == 1, onItemClick = { onModeClick(1) })
-        }
-    }
-}
-
-@Composable
-private fun ModeTabItem(itemLabel: String, itemSelected: Boolean, onItemClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Row(
-        modifier = Modifier
-            .width(78.dp)
-            .height(40.dp)
-            .clickable { onItemClick() },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = itemLabel,
-            fontSize = 13.sp,
-            fontWeight = if (itemSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (itemSelected) Color.White else c.textSecondary
-        )
     }
 }

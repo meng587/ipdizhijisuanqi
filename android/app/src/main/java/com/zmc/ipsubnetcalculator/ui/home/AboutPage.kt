@@ -1,4 +1,4 @@
-package com.zmc.ipsubnetcalculator.ui.screens
+package com.zmc.ipsubnetcalculator.ui.home
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SystemUpdate
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -48,7 +51,7 @@ import com.zmc.ipsubnetcalculator.model.compareVersions
 import com.zmc.ipsubnetcalculator.model.downloadApk
 import com.zmc.ipsubnetcalculator.model.fetchLatestRelease
 import com.zmc.ipsubnetcalculator.ui.Haptics
-import com.zmc.ipsubnetcalculator.ui.components.PanelScaffold
+import com.zmc.ipsubnetcalculator.ui.components.ScrollDeltaReporter
 import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 import kotlinx.coroutines.launch
 import java.io.File
@@ -72,9 +75,9 @@ private const val ABOUT_DESC =
         "· MAC 厂商查询：离线 IEEE OUI 数据库（5 万+ 条）查询网卡厂商\n" +
         "· 结果一键复制、操作体感反馈"
 
-/** 关于页（对应鸿蒙版 Index.ets 关于标签页），新增检查更新能力 */
+/** 主页关于页（对应鸿蒙 Index.ets Swiper 第 4 页）：应用信息 + 检查更新 + 打赏 */
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutPage(onScrollDelta: (Int) -> Unit) {
     val c = LocalAppColors.current
     val view = LocalView.current
     val context = LocalContext.current
@@ -148,7 +151,15 @@ fun AboutScreen(onBack: () -> Unit) {
         }
     }
 
-    PanelScaffold(title = "关于", onBack = onBack) {
+    val scrollState = rememberScrollState()
+    ScrollDeltaReporter(scrollState = scrollState, onScrollDelta = onScrollDelta)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 108.dp)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -281,6 +292,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
         }
+        Spacer(modifier = Modifier.size(12.dp))
     }
 }
 
@@ -409,11 +421,7 @@ private fun UpdateCard(
                                     .padding(top = 10.dp)
                             )
                             Text(
-                                text = if (downloadProgress >= 0f) {
-                                    "下载中 ${(downloadProgress * 100).toInt()}%"
-                                } else {
-                                    "下载中…"
-                                },
+                                text = "下载中 ${(downloadProgress * 100).toInt()}%",
                                 fontSize = 12.sp,
                                 color = c.textSecondary,
                                 modifier = Modifier.padding(top = 6.dp)
@@ -487,7 +495,7 @@ private fun UpdateFilledButton(text: String, onClick: () -> Unit) {
             text = text,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = androidx.compose.ui.graphics.Color.White
+            color = Color.White
         )
     }
 }

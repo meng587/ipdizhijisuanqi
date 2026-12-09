@@ -1,141 +1,216 @@
 package com.zmc.ipsubnetcalculator.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zmc.ipsubnetcalculator.ui.FUNCS
 import com.zmc.ipsubnetcalculator.ui.FuncDef
 import com.zmc.ipsubnetcalculator.ui.Haptics
 import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
+import kotlinx.coroutines.launch
 
-/** 主页：顶部 IP 计算器 + 功能宫格（对应鸿蒙版 Index.ets） */
+/** 主页：四模式分页（IPv4/IPv6/功能/关于）+ 底部悬浮胶囊 Tab 栏，1:1 对应鸿蒙版 Index.ets */
 @Composable
-fun HomeScreen(onOpenFunc: (FuncDef) -> Unit, onOpenAbout: () -> Unit) {
+fun HomeScreen(onOpenFunc: (FuncDef) -> Unit) {
     val c = LocalAppColors.current
     val view = LocalView.current
-    Column(
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = 0) { 4 }
+    var tabBarHidden by remember { mutableStateOf(false) }
+
+    fun handleScrollDelta(delta: Int) {
+        if (delta > 2) {
+            tabBarHidden = true
+        } else if (delta < -2) {
+            tabBarHidden = false
+        }
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(0f to c.pageBgTop, 0.45f to c.pageBg))
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 32.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "IP 计算器",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.textPrimary,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 12.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .padding(top = 12.dp)
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(c.cardBg)
-                    .border(1.dp, c.cardBorder, RoundedCornerShape(18.dp))
-                    .clickable {
-                        Haptics.tick(view)
-                        onOpenAbout()
-                    },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = c.textSecondary,
-                    modifier = Modifier.size(18.dp)
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) { page ->
+            when (page) {
+                0 -> IpV4Page(onScrollDelta = { delta -> handleScrollDelta(delta) })
+                1 -> IpV6Page(onScrollDelta = { delta -> handleScrollDelta(delta) })
+                2 -> FuncListPage(
+                    onOpenFunc = onOpenFunc,
+                    onScrollDelta = { delta -> handleScrollDelta(delta) }
                 )
+                else -> AboutPage(onScrollDelta = { delta -> handleScrollDelta(delta) })
             }
         }
-        IpCalcSection()
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "网络工具",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = c.textPrimary,
-            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-        )
-        FUNCS.chunked(3).forEach { rowFuncs ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AnimatedVisibility(
+                visible = tabBarHidden,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 })
             ) {
-                rowFuncs.forEach { func ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1.15f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(c.cardBg)
-                            .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
-                            .clickable {
-                                Haptics.tick(view)
-                                onOpenFunc(func)
-                            }
-                            .padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = func.icon,
-                            contentDescription = null,
-                            tint = c.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = func.label,
-                            fontSize = 12.sp,
-                            color = c.textPrimary,
-                            maxLines = 1
-                        )
-                    }
-                }
-                if (rowFuncs.size < 3) {
-                    repeat(3 - rowFuncs.size) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                Box(
+                    modifier = Modifier
+                        .padding(bottom = 20.dp)
+                        .size(32.dp)
+                        .shadow(8.dp, RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.cardBg)
+                        .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
+                        .clickable {
+                            Haptics.tick(view)
+                            tabBarHidden = false
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = c.textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            BottomModeTabBar(
+                activeMode = pagerState.currentPage,
+                hidden = tabBarHidden,
+                onModeClick = { targetMode ->
+                    if (targetMode != pagerState.currentPage) {
+                        Haptics.tick(view)
+                        scope.launch {
+                            pagerState.animateScrollToPage(targetMode)
+                        }
+                    }
+                }
+            )
         }
+    }
+}
+
+/** 底部悬浮胶囊 Tab 栏（对应鸿蒙 Index.ets 底部 TabBar：毛玻璃 + 渐变滑块 + 弹簧动画） */
+@Composable
+private fun BottomModeTabBar(activeMode: Int, hidden: Boolean, onModeClick: (Int) -> Unit) {
+    val c = LocalAppColors.current
+    val pillOffset by animateDpAsState(
+        targetValue = 78.dp * activeMode,
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
+        label = "pillOffset"
+    )
+    val translateY by animateDpAsState(
+        targetValue = if (hidden) 96.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 380f),
+        label = "tabBarTranslate"
+    )
+    val barAlpha by animateFloatAsState(
+        targetValue = if (hidden) 0f else 1f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 380f),
+        label = "tabBarAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .graphicsLayer {
+                translationY = translateY.toPx()
+                alpha = barAlpha
+            }
+            .shadow(16.dp, RoundedCornerShape(24.dp), ambientColor = c.cardBorder, spotColor = c.cardBorder)
+            .width(320.dp)
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(c.frostedTint)
+            .border(1.dp, c.cardBorder, RoundedCornerShape(24.dp))
+            .padding(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = pillOffset)
+                .width(78.dp)
+                .height(40.dp)
+                .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd))
+                )
+        )
+        Row {
+            ModeTabItem(itemLabel = "IPv4", itemSelected = activeMode == 0, onItemClick = { onModeClick(0) })
+            ModeTabItem(itemLabel = "IPv6", itemSelected = activeMode == 1, onItemClick = { onModeClick(1) })
+            ModeTabItem(itemLabel = "功能", itemSelected = activeMode == 2, onItemClick = { onModeClick(2) })
+            ModeTabItem(itemLabel = "关于", itemSelected = activeMode == 3, onItemClick = { onModeClick(3) })
+        }
+    }
+}
+
+/** 单个模式标签（对应鸿蒙 ModeTabItem.ets：选中渐变滑块上白字加粗） */
+@Composable
+private fun ModeTabItem(itemLabel: String, itemSelected: Boolean, onItemClick: () -> Unit) {
+    val c = LocalAppColors.current
+    Row(
+        modifier = Modifier
+            .width(78.dp)
+            .height(40.dp)
+            .clickable { onItemClick() },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = itemLabel,
+            fontSize = 13.sp,
+            fontWeight = if (itemSelected) FontWeight.Bold else FontWeight.Medium,
+            color = if (itemSelected) Color.White else c.textSecondary
+        )
     }
 }
