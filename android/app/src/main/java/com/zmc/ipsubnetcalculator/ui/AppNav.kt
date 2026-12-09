@@ -5,6 +5,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.zmc.ipsubnetcalculator.ui.home.HomeScreen
+import com.zmc.ipsubnetcalculator.ui.screens.AboutScreen
 import com.zmc.ipsubnetcalculator.ui.screens.CertScreen
 import com.zmc.ipsubnetcalculator.ui.screens.ConvScreen
 import com.zmc.ipsubnetcalculator.ui.screens.DnsScreen
@@ -26,7 +27,10 @@ fun AppNav() {
     val nav = rememberNavController()
     NavHost(navController = nav, startDestination = "home") {
         composable("home") {
-            HomeScreen(onOpenFunc = { func -> nav.navigate(func.route) })
+            HomeScreen(
+                onOpenFunc = { func -> nav.navigate(func.route) },
+                onOpenAbout = { nav.navigate("about") }
+            )
         }
         composable("conv") { ConvScreen(onBack = { nav.popBackStack() }) }
         composable("split") { SplitScreen(onBack = { nav.popBackStack() }) }
@@ -43,5 +47,6 @@ fun AppNav() {
         composable("http") { HttpScreen(onBack = { nav.popBackStack() }) }
         composable("unitconv") { UnitConvScreen(onBack = { nav.popBackStack() }) }
         composable("cert") { CertScreen(onBack = { nav.popBackStack() }) }
+        composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
     }
 }

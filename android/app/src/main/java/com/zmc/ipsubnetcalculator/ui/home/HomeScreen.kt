@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +37,7 @@ import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 
 /** 主页：顶部 IP 计算器 + 功能宫格（对应鸿蒙版 Index.ets） */
 @Composable
-fun HomeScreen(onOpenFunc: (FuncDef) -> Unit) {
+fun HomeScreen(onOpenFunc: (FuncDef) -> Unit, onOpenAbout: () -> Unit) {
     val c = LocalAppColors.current
     val view = LocalView.current
     Column(
@@ -47,13 +49,41 @@ fun HomeScreen(onOpenFunc: (FuncDef) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp)
     ) {
-        Text(
-            text = "IP 计算器",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = c.textPrimary,
-            modifier = Modifier.padding(top = 12.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "IP 计算器",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = c.textPrimary,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 12.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(c.cardBg)
+                    .border(1.dp, c.cardBorder, RoundedCornerShape(18.dp))
+                    .clickable {
+                        Haptics.tick(view)
+                        onOpenAbout()
+                    },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = c.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
         IpCalcSection()
         Spacer(modifier = Modifier.height(4.dp))
         Text(
