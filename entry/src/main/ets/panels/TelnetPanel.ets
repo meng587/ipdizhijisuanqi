@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
@@ -180,10 +181,10 @@ export struct TelnetPanel {
                 .width('100%')
                 .height(48)
                 .fontSize(15)
-                .fontColor(this.telnetHostError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .fontColor(this.telnetHostError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(appColor('input_bg_color'))
                 .borderRadius(12)
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
@@ -196,10 +197,10 @@ export struct TelnetPanel {
                 .width('100%')
                 .height(48)
                 .fontSize(15)
-                .fontColor(this.telnetPortError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .fontColor(this.telnetPortError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(appColor('input_bg_color'))
                 .borderRadius(12)
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
@@ -228,9 +229,9 @@ export struct TelnetPanel {
                   angle: 135,
                   colors: this.telnetConnected
                     ? [['#47536B', 0], ['#252C3B', 1]]
-                    : [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]]
+                    : [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]]
                 })
-                .shadow({ radius: 12, color: $r('app.color.button_shadow_color'), offsetY: 6 })
+                .shadow({ radius: 12, color: appColor('button_shadow_color'), offsetY: 6 })
                 .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
                 .margin({ top: 14 })
                 .enabled(!this.telnetConnecting)
@@ -265,10 +266,10 @@ export struct TelnetPanel {
                     .layoutWeight(1)
                     .height(48)
                     .fontSize(15)
-                    .fontColor($r('app.color.text_primary_color'))
-                    .placeholderColor($r('app.color.text_secondary_color'))
-                    .caretColor($r('app.color.primary_color'))
-                    .backgroundColor($r('app.color.input_bg_color'))
+                    .fontColor(appColor('text_primary_color'))
+                    .placeholderColor(appColor('text_secondary_color'))
+                    .caretColor(appColor('primary_color'))
+                    .backgroundColor(appColor('input_bg_color'))
                     .borderRadius(12)
                     .padding({ left: 14, right: 14 })
                     .onChange((text: string) => {
@@ -282,9 +283,9 @@ export struct TelnetPanel {
                     .height(48)
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor(Color.White)
+                    .fontColor(appColor('on_primary_color'))
                     .borderRadius(24)
-                    .backgroundColor($r('app.color.primary_color'))
+                    .backgroundColor(appColor('primary_color'))
                     .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
                     .onClick(() => {
                       this.sendTelnetCommand();
@@ -295,23 +296,23 @@ export struct TelnetPanel {
               }
               Text('仅支持 IP 直连，数据以 UTF-8 文本显示')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .margin({ top: 10 })
               Row({ space: 8 }) {
                 SymbolGlyph($r('sys.symbol.dot_radiowaves'))
                   .fontSize(15)
-                  .fontColor([$r('app.color.primary_color')])
+                  .fontColor([appColor('primary_color')])
                 Text('Ping 检测连通性')
                   .fontSize(13)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.primary_color'))
+                  .fontColor(appColor('primary_color'))
               }
               .width('100%')
               .height(40)
               .justifyContent(FlexAlign.Center)
               .borderRadius(12)
-              .backgroundColor($r('app.color.input_bg_color'))
+              .backgroundColor(appColor('input_bg_color'))
               .margin({ top: 12 })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
               .onClick(() => {
@@ -321,9 +322,9 @@ export struct TelnetPanel {
             .width('100%')
             .padding(12)
             .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
           }
           .width('100%')

@@ -1,3 +1,4 @@
+import { appColor } from '../../theme/ThemeManager';
 import { curves } from '@kit.ArkUI';
 
 @Component
@@ -9,7 +10,7 @@ export struct ErrorRowArea {
       Row() {
         Text(this.errorText)
           .fontSize(13)
-          .fontColor($r('app.color.error_text_color'))
+          .fontColor(appColor('error_text_color'))
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -19,7 +20,7 @@ export struct ErrorRowArea {
       .alignItems(VerticalAlign.Center)
       .padding({ left: 12, right: 12 })
       .borderRadius(12)
-      .backgroundColor($r('app.color.error_bg_color'))
+      .backgroundColor(appColor('error_bg_color'))
       .margin({ top: 8 })
       .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
     }

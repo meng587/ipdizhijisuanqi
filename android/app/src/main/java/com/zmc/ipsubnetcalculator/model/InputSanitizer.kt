@@ -48,6 +48,18 @@ fun sanitizeBase32DigitsText(raw: String): String =
 fun sanitizeBase36DigitsText(raw: String): String =
     keepAllowedChars(normalizeHalfWidth(raw), "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
+private fun isAllDigits(text: String): Boolean {
+    if (text.isEmpty()) {
+        return false
+    }
+    for (ch in text) {
+        if (ch < '0' || ch > '9') {
+            return false
+        }
+    }
+    return true
+}
+
 fun validateIpInput(text: String): String {
     val trimmed = text.trim()
     if (trimmed.isEmpty()) {
@@ -65,7 +77,7 @@ fun validateIpInput(text: String): String {
             }
             return "IP 段不能为空"
         }
-        if (part.length > 3) {
+        if (part.length > 3 || !isAllDigits(part)) {
             return "每段数值 0-255"
         }
         val value = part.toIntOrNull(10)
@@ -86,7 +98,7 @@ fun validateCompleteIp(text: String): String {
         return "IP 地址需为 4 段，如 192.168.1.10"
     }
     for (part in parts) {
-        if (part.isEmpty() || part.length > 3) {
+        if (part.isEmpty() || part.length > 3 || !isAllDigits(part)) {
             return "IP 每段需为 0-255 的数字"
         }
         val value = part.toIntOrNull(10)
@@ -101,8 +113,11 @@ fun validatePortInput(text: String): String {
     if (text.isEmpty()) {
         return ""
     }
+    if (!isAllDigits(text)) {
+        return "端口范围 1-65535"
+    }
     val value = text.toIntOrNull(10)
-    if (value == null || value > 65535) {
+    if (value == null || value < 1 || value > 65535) {
         return "端口范围 1-65535"
     }
     return ""
@@ -112,8 +127,11 @@ fun validateCountInput(text: String, maxCount: Int): String {
     if (text.isEmpty()) {
         return ""
     }
+    if (!isAllDigits(text)) {
+        return "次数范围 1-$maxCount"
+    }
     val value = text.toIntOrNull(10)
-    if (value == null || value > maxCount) {
+    if (value == null || value < 1 || value > maxCount) {
         return "次数范围 1-$maxCount"
     }
     return ""

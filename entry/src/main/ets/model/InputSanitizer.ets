@@ -56,6 +56,19 @@ export function sanitizeBase36DigitsText(raw: string): string {
   return keepAllowedChars(normalizeHalfWidth(raw), '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ');
 }
 
+function isAllDigits(text: string): boolean {
+  if (text.length === 0) {
+    return false;
+  }
+  for (let i = 0; i < text.length; i++) {
+    const ch: string = text.charAt(i);
+    if (ch < '0' || ch > '9') {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function validateIpInput(text: string): string {
   const trimmed: string = text.trim();
   if (trimmed.length === 0) {
@@ -73,7 +86,7 @@ export function validateIpInput(text: string): string {
       }
       return 'IP 段不能为空';
     }
-    if (part.length > 3) {
+    if (part.length > 3 || !isAllDigits(part)) {
       return '每段数值 0-255';
     }
     const value: number = parseInt(part, 10);
@@ -95,7 +108,7 @@ export function validateCompleteIp(text: string): string {
   }
   for (let i: number = 0; i < parts.length; i++) {
     const part: string = parts[i];
-    if (part.length === 0 || part.length > 3) {
+    if (part.length === 0 || part.length > 3 || !isAllDigits(part)) {
       return 'IP 每段需为 0-255 的数字';
     }
     const value: number = parseInt(part, 10);
@@ -110,8 +123,11 @@ export function validatePortInput(text: string): string {
   if (text.length === 0) {
     return '';
   }
+  if (!isAllDigits(text)) {
+    return '端口范围 1-65535';
+  }
   const value: number = parseInt(text, 10);
-  if (isNaN(value) || value > 65535) {
+  if (isNaN(value) || value < 1 || value > 65535) {
     return '端口范围 1-65535';
   }
   return '';
@@ -121,8 +137,11 @@ export function validateCountInput(text: string, maxCount: number): string {
   if (text.length === 0) {
     return '';
   }
+  if (!isAllDigits(text)) {
+    return `次数范围 1-${maxCount}`;
+  }
   const value: number = parseInt(text, 10);
-  if (isNaN(value) || value > maxCount) {
+  if (isNaN(value) || value < 1 || value > maxCount) {
     return `次数范围 1-${maxCount}`;
   }
   return '';

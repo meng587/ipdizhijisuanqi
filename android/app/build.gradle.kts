@@ -12,8 +12,8 @@ android {
         applicationId = "com.zmc.ipsubnetcalculator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1000017
-        versionName = "1.9.3"
+        versionCode = 1000018
+        versionName = "1.9.4"
     }
 
     buildTypes {
@@ -46,5 +46,7 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.okhttp)
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
     debugImplementation(libs.androidx.ui.tooling)
 }

@@ -192,7 +192,7 @@ fun getIpv6Type(value: BigInteger): String {
     if (value == BigInteger.ONE) {
         return "环回地址 (::1)"
     }
-    if (value.shiftRight(96) == BigInteger.valueOf(0xFFFFL)) {
+    if (value.shiftRight(32) == BigInteger.valueOf(0xFFFFL)) {
         return "IPv4 映射地址 (::ffff:0:0/96)"
     }
     if (value.shiftRight(96) == BigInteger.valueOf(0x64FF9BL)) {

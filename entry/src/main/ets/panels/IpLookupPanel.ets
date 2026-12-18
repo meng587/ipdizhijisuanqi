@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
@@ -17,6 +18,8 @@ import { sanitizeIpV4Text, validateIpInput, validateCompleteIp } from '../model/
 export struct IpLookupPanel {
   @Consume('funcPage') funcPage: number;
   services: PanelServices = new PanelServices();
+  @State ipTab: number = 0;
+  @State ipSourceExpanded: boolean = false;
   @State ipLookupText: string = '';
   @State ipLooking: boolean = false;
   @State localIpText: string = '';
@@ -176,58 +179,58 @@ export struct IpLookupPanel {
 
   nativeBadgeColor(nativeKind: IpNativeKind): ResourceColor {
     if (nativeKind === IpNativeKind.NATIVE) {
-      return $r('app.color.success_text_color');
+      return appColor('success_text_color');
     }
     if (nativeKind === IpNativeKind.NON_NATIVE) {
-      return $r('app.color.warn_text_color');
+      return appColor('warn_text_color');
     }
-    return $r('app.color.text_secondary_color');
+    return appColor('text_secondary_color');
   }
 
   nativeBadgeBg(nativeKind: IpNativeKind): ResourceColor {
     if (nativeKind === IpNativeKind.NATIVE) {
-      return $r('app.color.success_soft_color');
+      return appColor('success_soft_color');
     }
     if (nativeKind === IpNativeKind.NON_NATIVE) {
-      return $r('app.color.warn_soft_color');
+      return appColor('warn_soft_color');
     }
-    return $r('app.color.neutral_soft_color');
+    return appColor('neutral_soft_color');
   }
 
   ipTypeBadgeColor(ipType: IpInsightType): ResourceColor {
     if (ipType === IpInsightType.DATACENTER) {
-      return $r('app.color.warn_text_color');
+      return appColor('warn_text_color');
     }
     if (ipType === IpInsightType.MOBILE) {
-      return $r('app.color.primary_color');
+      return appColor('primary_color');
     }
     if (ipType === IpInsightType.RESIDENTIAL) {
-      return $r('app.color.success_text_color');
+      return appColor('success_text_color');
     }
-    return $r('app.color.text_secondary_color');
+    return appColor('text_secondary_color');
   }
 
   ipTypeBadgeBg(ipType: IpInsightType): ResourceColor {
     if (ipType === IpInsightType.DATACENTER) {
-      return $r('app.color.warn_soft_color');
+      return appColor('warn_soft_color');
     }
     if (ipType === IpInsightType.MOBILE) {
-      return $r('app.color.primary_soft_color');
+      return appColor('primary_soft_color');
     }
     if (ipType === IpInsightType.RESIDENTIAL) {
-      return $r('app.color.success_soft_color');
+      return appColor('success_soft_color');
     }
-    return $r('app.color.neutral_soft_color');
+    return appColor('neutral_soft_color');
   }
 
   adviceTextColor(level: IpAdviceLevel): ResourceColor {
     if (level === IpAdviceLevel.RECOMMENDED) {
-      return $r('app.color.success_text_color');
+      return appColor('success_text_color');
     }
     if (level === IpAdviceLevel.NOT_RECOMMENDED) {
-      return $r('app.color.error_text_color');
+      return appColor('error_text_color');
     }
-    return $r('app.color.warn_text_color');
+    return appColor('warn_text_color');
   }
 
   @Builder
@@ -235,11 +238,11 @@ export struct IpLookupPanel {
     Row() {
       Text(lineLabel)
         .fontSize(12)
-        .fontColor($r('app.color.text_secondary_color'))
+        .fontColor(appColor('text_secondary_color'))
       Blank()
       Text(lineValue.length > 0 ? lineValue : '-')
         .fontSize(13)
-        .fontColor($r('app.color.text_primary_color'))
+        .fontColor(appColor('text_primary_color'))
         .fontFamily('monospace')
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -257,12 +260,12 @@ export struct IpLookupPanel {
 
   stunVerdictColor(): ResourceColor {
     if (this.stunVerdictLevel === 2) {
-      return $r('app.color.success_text_color');
+      return appColor('success_text_color');
     }
     if (this.stunVerdictLevel === 1) {
-      return $r('app.color.warn_text_color');
+      return appColor('warn_text_color');
     }
-    return $r('app.color.error_text_color');
+    return appColor('error_text_color');
   }
 
   startStunCheck(): void {
@@ -387,12 +390,12 @@ export struct IpLookupPanel {
 
   riskScoreColor(score: number): ResourceColor {
     if (score >= 0 && score <= 24) {
-      return $r('app.color.success_text_color');
+      return appColor('success_text_color');
     }
     if (score >= 60) {
-      return $r('app.color.error_text_color');
+      return appColor('error_text_color');
     }
-    return $r('app.color.warn_text_color');
+    return appColor('warn_text_color');
   }
 
   riskScoreLabel(score: number): string {
@@ -427,12 +430,12 @@ export struct IpLookupPanel {
   dnsVerdictColorOf(): ResourceColor {
     const level: number = this.dnsVerdictLevelOf();
     if (level === 2) {
-      return $r('app.color.success_text_color');
+      return appColor('success_text_color');
     }
     if (level === 1) {
-      return $r('app.color.warn_text_color');
+      return appColor('warn_text_color');
     }
-    return $r('app.color.error_text_color');
+    return appColor('error_text_color');
   }
 
   dnsVerdictTextOf(): string {
@@ -467,7 +470,7 @@ export struct IpLookupPanel {
     Row() {
       Text(lineLabel)
         .fontSize(12)
-        .fontColor($r('app.color.text_secondary_color'))
+        .fontColor(appColor('text_secondary_color'))
       Blank()
       Row({ space: 6 }) {
         if (flagCode.length === 2) {
@@ -480,7 +483,7 @@ export struct IpLookupPanel {
         }
         Text(lineValue.length > 0 ? lineValue : '-')
           .fontSize(13)
-          .fontColor($r('app.color.text_primary_color'))
+          .fontColor(appColor('text_primary_color'))
           .fontFamily('monospace')
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -513,7 +516,7 @@ export struct IpLookupPanel {
     Row() {
       Text(scene.sceneName)
         .fontSize(12)
-        .fontColor($r('app.color.text_secondary_color'))
+        .fontColor(appColor('text_secondary_color'))
       Blank()
       Text(scene.adviceText)
         .fontSize(12)
@@ -523,27 +526,346 @@ export struct IpLookupPanel {
     .padding({ top: 6, bottom: 6 })
   }
 
+  firstDisplay(): IpDisplayResult | null {
+    for (let i: number = 0; i < this.ipDisplayResults.length; i++) {
+      if (this.ipDisplayResults[i].info !== null) {
+        return this.ipDisplayResults[i];
+      }
+    }
+    return null;
+  }
+
+  heroCity(): string {
+    const item: IpDisplayResult | null = this.firstDisplay();
+    if (item !== null && item.info !== null) {
+      const region: string = item.info.region;
+      const city: string = item.info.city;
+      if (region.length > 0 && city.length > 0 && region !== city) {
+        return `${region} · ${city}`;
+      }
+      if (city.length > 0) {
+        return city;
+      }
+      if (region.length > 0) {
+        return region;
+      }
+      if (item.info.country.length > 0) {
+        return item.info.country;
+      }
+      return item.info.query;
+    }
+    return this.ipInsight !== null ? this.ipInsight.queryIp : '—';
+  }
+
+  heroIsp(): string {
+    const item: IpDisplayResult | null = this.firstDisplay();
+    const isp: string = item !== null ? item.ispText : '';
+    const asText: string = this.ipInsight !== null ? this.ipInsight.asText : '';
+    if (isp.length > 0 && asText.length > 0) {
+      return `${isp} · ${asText}`;
+    }
+    if (isp.length > 0) {
+      return isp;
+    }
+    return asText;
+  }
+
+  sourceShortName(name: string): string {
+    const upper: string = name.toUpperCase();
+    if (upper.indexOf('ABUSE') >= 0) {
+      return 'AB';
+    }
+    if (upper.indexOf('IPQS') >= 0 || upper.indexOf('IPQUALITY') >= 0) {
+      return 'IQ';
+    }
+    if (upper.indexOf('PROXY') >= 0) {
+      return 'PX';
+    }
+    return name.substring(0, 2).toUpperCase();
+  }
+
+  sourceIconBg(idx: number): string {
+    const palette: string[] = ['#1AEF4444', '#1A3D6BFF', '#1A0EA5A5'];
+    return palette[idx % palette.length];
+  }
+
+  sourceIconColor(idx: number): string {
+    const palette: string[] = ['#DC3545', '#3D6BFF', '#0B8A8A'];
+    return palette[idx % palette.length];
+  }
+
+  riskSourceDesc(src: RiskSourceResult): string {
+    if (src.errorText.length > 0) {
+      return src.errorText;
+    }
+    return src.detailText.length > 0 ? src.detailText : '暂无描述';
+  }
+
+  riskMeterWidth(score: number): string {
+    if (score <= 0) {
+      return '4%';
+    }
+    const clamped: number = Math.min(100, score);
+    return `${clamped}%`;
+  }
+
+  adviceBg(level: number): string {
+    if (level === 2) {
+      return appColor('success_soft_color');
+    }
+    if (level === 0) {
+      return appColor('danger_soft_color');
+    }
+    return appColor('warn_soft_color');
+  }
+
+  @Builder
+  ConclusionHero() {
+    Column() {
+      Row() {
+        Column() {
+          Flex({ wrap: FlexWrap.Wrap }) {
+            if (this.ipInsight !== null) {
+              this.InsightBadge(this.ipInsight.ipTypeText,
+                this.ipTypeBadgeColor(this.ipInsight.ipType),
+                this.ipTypeBadgeBg(this.ipInsight.ipType))
+              this.InsightBadge(this.nativeBadgeText(this.ipInsight.nativeKind),
+                this.nativeBadgeColor(this.ipInsight.nativeKind),
+                this.nativeBadgeBg(this.ipInsight.nativeKind))
+              if (this.ipInsight.proxyTagged) {
+                this.InsightBadge('代理 / VPN', appColor('error_text_color'), appColor('danger_soft_color'))
+              }
+            }
+          }
+          .width('100%')
+          Text(this.heroCity())
+            .fontSize(22)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(appColor('text_primary_color'))
+            .width('100%')
+            .margin({ top: 8 })
+          Text(this.heroIsp())
+            .fontSize(12)
+            .fontColor(appColor('text_secondary_color'))
+            .width('100%')
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .margin({ top: 5 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Stack() {
+          Progress({ value: this.finalRiskScore() < 0 ? 0 : this.finalRiskScore(), total: 100, type: ProgressType.Ring })
+            .width(74)
+            .height(74)
+            .color(this.riskScoreColor(this.finalRiskScore()))
+            .backgroundColor(appColor('slider_track_color'))
+            .style({ strokeWidth: 7 })
+          Column() {
+            Text(this.finalRiskScore() >= 0 ? `${this.finalRiskScore()}` : '…')
+              .fontSize(19)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.riskScoreColor(this.finalRiskScore()))
+            Text(this.finalRiskScore() >= 0 ? this.riskScoreLabel(this.finalRiskScore()) : '检测中')
+              .fontSize(9)
+              .fontColor(appColor('text_secondary_color'))
+          }
+        }
+        .margin({ left: 12 })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .padding(16)
+    .borderRadius(18)
+    .backgroundColor(appColor('card_bg_color'))
+    .border({ width: 1, color: appColor('card_border_color') })
+    .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
+    .margin({ top: 12 })
+  }
+
+  @Builder
+  RiskSourceRow(src: RiskSourceResult, idx: number) {
+    Row() {
+      Text(this.sourceShortName(src.sourceName))
+        .fontSize(11)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.sourceIconColor(idx))
+        .width(34)
+        .height(34)
+        .textAlign(TextAlign.Center)
+        .borderRadius(10)
+        .backgroundColor(this.sourceIconBg(idx))
+      Column() {
+        Text(src.sourceName)
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(appColor('text_primary_color'))
+        Text(this.riskSourceDesc(src))
+          .fontSize(11)
+          .fontColor(appColor('text_secondary_color'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: 2 })
+        Stack({ alignContent: Alignment.Start }) {
+          Row()
+            .width('100%')
+            .height(4)
+            .borderRadius(2)
+            .backgroundColor(appColor('slider_track_color'))
+          Row()
+            .width(src.riskScore < 0 ? '4%' : this.riskMeterWidth(src.riskScore))
+            .height(4)
+            .borderRadius(2)
+            .backgroundColor(this.riskScoreColor(src.riskScore))
+        }
+        .width('100%')
+        .height(4)
+        .margin({ top: 6 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .margin({ left: 10 })
+      Text(src.riskScore >= 0 ? src.riskScore.toString() : '—')
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.riskScoreColor(src.riskScore))
+        .margin({ left: 8 })
+    }
+    .width('100%')
+    .padding({ top: 7, bottom: 7 })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+    .onClick(() => {
+      const value: string = src.riskScore >= 0 ? src.riskScore.toString() : this.riskSourceValueText(src);
+      this.copyRowValue(`risk_${src.sourceName}`, value, -1, -1);
+    })
+  }
+
+  @Builder
+  SceneAdviceChip(scene: IpSceneAdvice) {
+    Column() {
+      Text(scene.sceneName)
+        .fontSize(12)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.adviceTextColor(scene.adviceLevel))
+      Text(scene.adviceText)
+        .fontSize(10)
+        .fontColor(this.adviceTextColor(scene.adviceLevel))
+        .margin({ top: 2 })
+    }
+    .padding({ left: 10, right: 10, top: 7, bottom: 7 })
+    .borderRadius(12)
+    .backgroundColor(this.adviceBg(scene.adviceLevel))
+    .margin({ right: 8, bottom: 8 })
+  }
+
+  @Builder
+  IpTabBar() {
+    Column() {
+      Row() {
+        ForEach(['概览', '风控分', '泄露检测'], (title: string, idx: number) => {
+          Column() {
+            Text(title)
+              .fontSize(13)
+              .fontWeight(this.ipTab === idx ? FontWeight.Bold : FontWeight.Normal)
+              .fontColor(this.ipTab === idx ? appColor('primary_color') : appColor('text_secondary_color'))
+            Row()
+              .width(20)
+              .height(3)
+              .borderRadius(2)
+              .backgroundColor(this.ipTab === idx ? appColor('primary_color') : '#00000000')
+              .margin({ top: 6 })
+          }
+          .layoutWeight(1)
+          .onClick(() => {
+            this.ipTab = idx;
+          })
+        }, (title: string, idx: number) => `${title}_${idx}`)
+      }
+      .width('100%')
+      Row()
+        .width('100%')
+        .height(1)
+        .backgroundColor(appColor('divider_color'))
+    }
+    .width('100%')
+    .margin({ bottom: 8 })
+  }
+
   build() {
     if (this.funcPage === 7) {
       Stack() {
         PanelScaffold({
           scaffoldTitle: 'IP 查询',
+          trailingText: '复制报告',
           onBack: (): void => {
             this.services.closeFuncPage();
+          },
+          onTrailing: (): void => {
+            let report: string = '';
+            for (let i: number = 0; i < this.ipDisplayResults.length; i++) {
+              const item: IpDisplayResult = this.ipDisplayResults[i];
+              if (item.info !== null) {
+                report += `${item.info.query} ${item.info.country} ${item.info.region} ${item.info.city} ${item.ispText}\n`;
+              }
+            }
+            if (report.length > 0) {
+              this.copyRowValue('lookup_report', report, -1, -1);
+            }
           }
         }) {
           Column() {
-            SectionLabel({ labelText: '本机内网 IP' })
-            Row() {
-              Text(this.localIpText.length > 0 ? this.localIpText : '获取中…')
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.primary_color'))
-                .fontFamily('monospace')
+            Row({ space: 8 }) {
+              TextInput({ placeholder: '输入 IP 地址，如 8.8.8.8', text: this.ipLookupText })
+                .layoutWeight(1)
+                .height(46)
+                .fontSize(14)
+                .fontColor(this.ipLookupError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(appColor('card_bg_color'))
+                .border({ width: 1, color: appColor('card_border_color') })
+                .borderRadius(14)
+                .padding({ left: 14, right: 14 })
+                .onChange((text: string) => {
+                  this.handleIpLookupChange(text);
+                })
+              Button() {
+                if (this.ipLooking) {
+                  LoadingProgress()
+                    .width(18)
+                    .height(18)
+                    .color(Color.White)
+                } else {
+                  SymbolGlyph($r('sys.symbol.magnifyingglass'))
+                    .fontSize(18)
+                    .fontColor([Color.White])
+                }
+              }
+                .width(46)
+                .height(46)
+                .borderRadius(14)
+                .linearGradient({ angle: 135, colors: [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]] })
+                .shadow({ radius: 8, color: appColor('button_shadow_color'), offsetY: 4 })
+                .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
+                .enabled(!this.ipLooking)
+                .onClick(() => {
+                  this.startIpLookup();
+                })
+            }
+            .width('100%')
+            .margin({ top: 4 })
+            InputError({ errorText: this.ipLookupError })
+            Row({ space: 6 }) {
+              Text(`本机内网 IP  ${this.localIpText.length > 0 ? this.localIpText : '获取中…'}`)
+                .fontSize(11)
+                .fontColor(appColor('text_secondary_color'))
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                .fontSize(16)
-                .fontColor([$r('app.color.text_secondary_color')])
+                .fontSize(14)
+                .fontColor([appColor('text_secondary_color')])
                 .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
                 .onClick(() => {
                   this.tickHaptic();
@@ -552,66 +874,25 @@ export struct IpLookupPanel {
                 })
             }
             .width('100%')
-            .height(48)
-            .borderRadius(12)
-            .backgroundColor($r('app.color.input_bg_color'))
-            .padding({ left: 14, right: 14 })
-            .margin({ top: 6 })
-            SectionLabel({ labelText: '查询 IP 归属（留空查公网出口）' })
-            TextInput({ placeholder: '例如 8.8.8.8', text: this.ipLookupText })
-              .width('100%')
-              .height(48)
-              .fontSize(15)
-              .fontColor(this.ipLookupError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-              .placeholderColor($r('app.color.text_secondary_color'))
-              .caretColor($r('app.color.primary_color'))
-              .backgroundColor($r('app.color.input_bg_color'))
-              .borderRadius(12)
-              .padding({ left: 14, right: 14 })
-              .margin({ top: 6 })
-              .onChange((text: string) => {
-                this.handleIpLookupChange(text);
-              })
-            InputError({ errorText: this.ipLookupError })
-            Button() {
-              Row({ space: 8 }) {
-                if (this.ipLooking) {
-                  LoadingProgress()
-                    .width(18)
-                    .height(18)
-                    .color(Color.White)
-                }
-                Text(this.ipLooking ? '查询中…' : '查询')
-                  .fontSize(16)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(Color.White)
-              }
-            }
-              .width('100%')
-              .height(48)
-              .borderRadius(24)
-              .linearGradient({ angle: 135, colors: [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]] })
-              .shadow({ radius: 12, color: $r('app.color.button_shadow_color'), offsetY: 6 })
-              .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
-              .margin({ top: 14 })
-              .enabled(!this.ipLooking)
-              .onClick(() => {
-                this.startIpLookup();
-              })
+            .alignItems(VerticalAlign.Center)
+            .margin({ top: 8 })
             ErrorRowArea({ errorText: this.errorText })
+            if (this.ipDisplayResults.length > 0 || this.ipInsight !== null) {
+              this.ConclusionHero()
+            }
             if (this.ipDisplayResults.length > 0) {
               ForEach(this.ipDisplayResults, (item: IpDisplayResult) => {
                 Column() {
                   Text(item.title)
                     .fontSize(14)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor($r('app.color.primary_color'))
+                    .fontColor(appColor('primary_color'))
                     .width('100%')
                     .margin({ bottom: item.subtitle.length > 0 ? 2 : 4 })
                   if (item.subtitle.length > 0) {
                     Text(item.subtitle)
                       .fontSize(11)
-                      .fontColor($r('app.color.text_secondary_color'))
+                      .fontColor(appColor('text_secondary_color'))
                       .width('100%')
                       .margin({ bottom: 4 })
                   }
@@ -625,16 +906,16 @@ export struct IpLookupPanel {
                   } else {
                     Text(`查询失败：${item.detailText}`)
                       .fontSize(12)
-                      .fontColor($r('app.color.error_text_color'))
+                      .fontColor(appColor('error_text_color'))
                       .width('100%')
                   }
                 }
                 .width('100%')
                 .padding(12)
                 .borderRadius(16)
-                .backgroundColor($r('app.color.card_bg_color'))
-                .border({ width: 1, color: $r('app.color.card_border_color') })
-                .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+                .backgroundColor(appColor('card_bg_color'))
+                .border({ width: 1, color: appColor('card_border_color') })
+                .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
                 .margin({ top: 12 })
                 .alignItems(HorizontalAlign.Start)
               }, (item: IpDisplayResult, index: number) => `${index}_${item.title}`)
@@ -644,10 +925,10 @@ export struct IpLookupPanel {
                 LoadingProgress()
                   .width(14)
                   .height(14)
-                  .color($r('app.color.primary_color'))
+                  .color(appColor('primary_color'))
                 Text('正在解读 IP 质量并检测出口泄露…')
                   .fontSize(12)
-                  .fontColor($r('app.color.text_secondary_color'))
+                  .fontColor(appColor('text_secondary_color'))
               }
               .width('100%')
               .margin({ top: 12 })
@@ -655,13 +936,10 @@ export struct IpLookupPanel {
             if (this.ipInsight !== null || this.stunMulti !== null || this.stunVerdict.length > 0
               || this.dnsLeak !== null) {
               Column() {
-                Text('IP 解读与泄露检测')
-                  .fontSize(14)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.primary_color'))
-                  .width('100%')
-                  .margin({ bottom: 8 })
                 if (this.ipInsight !== null) {
+                  this.IpTabBar()
+                }
+                if (this.ipInsight !== null && this.ipTab === 0) {
                   Flex({ wrap: FlexWrap.Wrap }) {
                     this.InsightBadge(this.ipInsight.ipTypeText,
                       this.ipTypeBadgeColor(this.ipInsight.ipType),
@@ -671,31 +949,11 @@ export struct IpLookupPanel {
                       this.nativeBadgeBg(this.ipInsight.nativeKind))
                     if (this.ipInsight.proxyTagged) {
                       this.InsightBadge('代理 / VPN',
-                        $r('app.color.error_text_color'),
-                        $r('app.color.danger_soft_color'))
+                        appColor('error_text_color'),
+                        appColor('danger_soft_color'))
                     }
                   }
                   .width('100%')
-                  Row() {
-                    Text('综合风控分')
-                      .fontSize(12)
-                      .fontColor($r('app.color.text_secondary_color'))
-                    Blank()
-                    Text(this.finalRiskScore() >= 0 ? this.finalRiskScore().toString() : '…')
-                      .fontSize(22)
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(this.riskScoreColor(this.finalRiskScore()))
-                    Text(` / 100 ${this.riskScoreLabel(this.finalRiskScore())}`)
-                      .fontSize(12)
-                      .fontColor(this.riskScoreColor(this.finalRiskScore()))
-                  }
-                  .width('100%')
-                  .padding({ top: 6, bottom: 2 })
-                  if (this.riskSources.length > 0) {
-                    ForEach(this.riskSources, (src: RiskSourceResult) => {
-                      this.InfoLine(src.sourceName, this.riskSourceValueText(src))
-                    }, (src: RiskSourceResult) => `${src.sourceName}_${src.riskScore}_${src.detailText}_${src.errorText}`)
-                  }
                   this.InfoLine('ASN', this.ipInsight.asText)
                   this.InfoLine('IP 范围', this.ipInsight.ipRangeText)
                   this.InfoLine('IP 注册地', this.ipInsight.registeredCountry.length > 0
@@ -703,84 +961,117 @@ export struct IpLookupPanel {
                   this.InfoLine('反向解析', this.ipInsight.reverseDns)
                   Text(this.ipInsight.ipTypeDesc)
                     .fontSize(12)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                     .width('100%')
-                    .margin({ top: 4 })
+                    .margin({ top: 6 })
                   Text(this.ipInsight.nativeDesc)
                     .fontSize(12)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                     .width('100%')
                     .margin({ top: 4 })
                   Text(this.ipInsight.riskSummary)
                     .fontSize(12)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                     .width('100%')
                     .margin({ top: 4 })
+                }
+                if (this.ipInsight !== null && this.ipTab === 1) {
+                  Row() {
+                    Text('综合风控分')
+                      .fontSize(12)
+                      .fontColor(appColor('text_secondary_color'))
+                    Blank()
+                    Text(this.finalRiskScore() >= 0 ? this.finalRiskScore().toString() : '…')
+                      .fontSize(24)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(this.riskScoreColor(this.finalRiskScore()))
+                    Text(` / 100 ${this.riskScoreLabel(this.finalRiskScore())}`)
+                      .fontSize(12)
+                      .fontColor(this.riskScoreColor(this.finalRiskScore()))
+                  }
+                  .width('100%')
+                  .padding({ top: 2, bottom: 4 })
+                  if (this.riskSources.length > 0) {
+                    ForEach(this.riskSources, (src: RiskSourceResult, idx: number) => {
+                      this.RiskSourceRow(src, idx)
+                    }, (src: RiskSourceResult, idx: number) => `${src.sourceName}_${src.riskScore}_${src.detailText}_${src.errorText}_${idx}`)
+                  }
                   Divider()
-                    .color($r('app.color.divider_color'))
-                    .margin({ top: 10, bottom: 6 })
+                    .color(appColor('divider_color'))
+                    .margin({ top: 8, bottom: 6 })
                   Text('场景建议')
                     .fontSize(12)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.text_primary_color'))
+                    .fontColor(appColor('text_primary_color'))
                     .width('100%')
                     .margin({ bottom: 2 })
-                  ForEach(this.sceneAdvices, (scene: IpSceneAdvice) => {
-                    this.SceneAdviceRow(scene)
-                  }, (scene: IpSceneAdvice) => `${scene.sceneName}_${scene.adviceLevel}_${scene.adviceText}`)
+                  Flex({ wrap: FlexWrap.Wrap }) {
+                    ForEach(this.sceneAdvices, (scene: IpSceneAdvice) => {
+                      this.SceneAdviceChip(scene)
+                    }, (scene: IpSceneAdvice) => `${scene.sceneName}_${scene.adviceLevel}_${scene.adviceText}`)
+                  }
+                  .width('100%')
+                  .margin({ top: 4 })
                 }
-                if (this.stunMulti !== null || this.httpExitIp.length > 0 || this.stunVerdict.length > 0) {
-                  Divider()
-                    .color($r('app.color.divider_color'))
-                    .margin({ top: 10, bottom: 6 })
-                  Text('泄露检测（UDP / HTTP 出口比对，原理同浏览器 WebRTC 泄露检测）')
-                    .fontSize(12)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.text_primary_color'))
-                    .width('100%')
-                    .margin({ bottom: 2 })
-                  if (this.stunMulti !== null) {
-                    ForEach(this.stunMulti.servers, (server: StunServerProbeResult) => {
-                      this.InfoLine(server.host, server.stunIp.length > 0 ? server.stunIp : '探测失败')
-                    }, (server: StunServerProbeResult) => `${server.host}_${server.stunIp}_${server.errorText}`)
-                  }
-                  if (this.httpExitIp.length > 0) {
-                    this.InfoLine('HTTP 出口', this.httpExitIp)
-                  }
-                  if (this.stunVerdict.length > 0) {
-                    Text(this.stunVerdict)
+                if (this.ipInsight === null || this.ipTab === 2) {
+                  if (this.stunMulti !== null || this.httpExitIp.length > 0 || this.stunVerdict.length > 0) {
+                    Text('出口比对（UDP / HTTP，原理同浏览器 WebRTC 泄露检测）')
                       .fontSize(12)
-                      .fontColor(this.stunVerdictColor())
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(appColor('text_primary_color'))
                       .width('100%')
-                      .margin({ top: 6 })
-                  }
-                }
-                if (this.dnsLeak !== null) {
-                  Divider()
-                    .color($r('app.color.divider_color'))
-                    .margin({ top: 10, bottom: 6 })
-                  Text('DNS 泄露检测（解析出口归属比对，原理同 dnsleaktest.com）')
-                    .fontSize(12)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.text_primary_color'))
-                    .width('100%')
-                    .margin({ bottom: 2 })
-                  if (this.dnsLeak.errorText.length > 0) {
-                    Text(this.dnsLeak.errorText)
-                      .fontSize(12)
-                      .fontColor($r('app.color.error_text_color'))
-                      .width('100%')
-                      .margin({ top: 6 })
-                  } else {
-                    this.InfoLine('DNS 解析出口', this.dnsLeak.dnsIp)
-                    this.InfoLine('解析出口归属', this.dnsLeak.dnsGeo)
-                    if (this.dnsLeak.ednsIp.length > 0) {
-                      this.InfoLine('EDNS 子网', this.dnsLeak.ednsIp)
+                      .margin({ bottom: 2 })
+                    if (this.stunMulti !== null) {
+                      ForEach(this.stunMulti.servers, (server: StunServerProbeResult) => {
+                        this.InfoLine(server.host, server.stunIp.length > 0 ? server.stunIp : '探测失败')
+                      }, (server: StunServerProbeResult) => `${server.host}_${server.stunIp}_${server.errorText}`)
                     }
-                    this.InfoLine('HTTP 出口归属', this.dnsLeak.clientGeo)
-                    Text(this.dnsVerdictTextOf())
+                    if (this.httpExitIp.length > 0) {
+                      this.InfoLine('HTTP 出口', this.httpExitIp)
+                    }
+                    if (this.stunVerdict.length > 0) {
+                      Text(this.stunVerdict)
+                        .fontSize(12)
+                        .fontColor(this.stunVerdictColor())
+                        .width('100%')
+                        .margin({ top: 6 })
+                    }
+                  }
+                  if (this.dnsLeak !== null) {
+                    Divider()
+                      .color(appColor('divider_color'))
+                      .margin({ top: 10, bottom: 6 })
+                    Text('DNS 泄露检测（解析出口归属比对，原理同 dnsleaktest.com）')
                       .fontSize(12)
-                      .fontColor(this.dnsVerdictColorOf())
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(appColor('text_primary_color'))
+                      .width('100%')
+                      .margin({ bottom: 2 })
+                    if (this.dnsLeak.errorText.length > 0) {
+                      Text(this.dnsLeak.errorText)
+                        .fontSize(12)
+                        .fontColor(appColor('error_text_color'))
+                        .width('100%')
+                        .margin({ top: 6 })
+                    } else {
+                      this.InfoLine('DNS 解析出口', this.dnsLeak.dnsIp)
+                      this.InfoLine('解析出口归属', this.dnsLeak.dnsGeo)
+                      if (this.dnsLeak.ednsIp.length > 0) {
+                        this.InfoLine('EDNS 子网', this.dnsLeak.ednsIp)
+                      }
+                      this.InfoLine('HTTP 出口归属', this.dnsLeak.clientGeo)
+                      Text(this.dnsVerdictTextOf())
+                        .fontSize(12)
+                        .fontColor(this.dnsVerdictColorOf())
+                        .width('100%')
+                        .margin({ top: 6 })
+                    }
+                  }
+                  if (this.ipInsight !== null && this.stunMulti === null && this.httpExitIp.length === 0
+                    && this.stunVerdict.length === 0 && this.dnsLeak === null) {
+                    Text('泄露检测结果尚未返回或不可用')
+                      .fontSize(12)
+                      .fontColor(appColor('text_secondary_color'))
                       .width('100%')
                       .margin({ top: 6 })
                   }
@@ -789,17 +1080,47 @@ export struct IpLookupPanel {
               .width('100%')
               .padding(12)
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg_color'))
-              .border({ width: 1, color: $r('app.color.card_border_color') })
-              .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+              .backgroundColor(appColor('card_bg_color'))
+              .border({ width: 1, color: appColor('card_border_color') })
+              .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
               .margin({ top: 12 })
               .alignItems(HorizontalAlign.Start)
             }
-            Text('归属数据来自 太平洋 whois / 百度 / ip-api.com / ipinfo.io；解读与检测数据来自 ip-api.com / stat.ripe.net / edns.ip-api.com / proxycheck.io / AbuseIPDB / IPQualityScore / STUN 服务器（cloudflare / bilibili / miwifi / qq），仅供参考')
-              .fontSize(11)
-              .fontColor($r('app.color.text_secondary_color'))
+            Column({ space: 8 }) {
+              Row({ space: 8 }) {
+                Text('数据说明')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appColor('primary_color'))
+                Text('归属与风控信息仅供参考')
+                  .fontSize(11)
+                  .fontColor(appColor('text_secondary_color'))
+                  .layoutWeight(1)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(this.ipSourceExpanded ? '收起' : '查看来源')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appColor('primary_color'))
+                SymbolGlyph(this.ipSourceExpanded ? $r('sys.symbol.chevron_up') : $r('sys.symbol.chevron_down'))
+                  .fontSize(10)
+                  .fontColor([appColor('primary_color')])
+              }
               .width('100%')
-              .margin({ top: 10 })
+              .height(28)
+              .onClick(() => {
+                this.ipSourceExpanded = !this.ipSourceExpanded;
+              })
+              if (this.ipSourceExpanded) {
+                Text('归属数据来自 太平洋 whois / 百度 / ip-api.com / ipinfo.io；解读与检测数据来自 ip-api.com / stat.ripe.net / edns.ip-api.com / proxycheck.io / AbuseIPDB / IPQualityScore / STUN 服务器（cloudflare / bilibili / miwifi / qq），仅供参考')
+                  .fontSize(11)
+                  .lineHeight(17)
+                  .fontColor(appColor('text_secondary_color'))
+                  .width('100%')
+              }
+            }
+            .width('100%')
+            .margin({ top: 6 })
           }
           .width('100%')
         }

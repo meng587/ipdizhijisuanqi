@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.zmc.ipsubnetcalculator.ui.screens
 
 import androidx.compose.foundation.background
@@ -11,7 +12,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -26,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +48,7 @@ import com.zmc.ipsubnetcalculator.ui.CopyFeedback
 import com.zmc.ipsubnetcalculator.ui.Haptics
 import com.zmc.ipsubnetcalculator.ui.components.AppTextField
 import com.zmc.ipsubnetcalculator.ui.components.CalcButtonArea
+import com.zmc.ipsubnetcalculator.ui.components.EffectSlider
 import com.zmc.ipsubnetcalculator.ui.components.ErrorRowArea
 import com.zmc.ipsubnetcalculator.ui.components.InputError
 import com.zmc.ipsubnetcalculator.ui.components.PanelScaffold
@@ -215,7 +221,37 @@ fun SplitScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { updateSplitPreview() }
 
-    PanelScaffold(title = "子网划分", onBack = onBack) {
+    PanelScaffold(
+        title = "子网划分",
+        onBack = onBack,
+        trailingText = "复制结果",
+        onTrailing = {
+            if (splitSubnets.isNotEmpty()) {
+                copyRowValue(
+                    "split_all",
+                    splitSubnets.joinToString("\n") { "${it.cidrText}  ${it.rangeText}" },
+                    -1f,
+                    -1f
+                )
+            }
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, bottom = 12.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(c.inputBg)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            SplitModeChip(chipLabel = "等长划分", selected = splitMode == 0) {
+                setSplitMode(0)
+            }
+            SplitModeChip(chipLabel = "按主机数", selected = splitMode == 1) {
+                setSplitMode(1)
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -242,20 +278,6 @@ fun SplitScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(top = 6.dp)
             )
             InputError(errorText = splitOrigMaskError)
-            SectionLabel(labelText = "划分方式")
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SplitModeChip(chipLabel = "等长划分", selected = splitMode == 0) {
-                    setSplitMode(0)
-                }
-                SplitModeChip(chipLabel = "按主机数", selected = splitMode == 1) {
-                    setSplitMode(1)
-                }
-            }
             if (splitMode == 0) {
                 SectionLabel(labelText = "新前缀长度（需大于原前缀）")
                 AppTextField(
@@ -289,7 +311,7 @@ fun SplitScreen(onBack: () -> Unit) {
                     )
                 }
                 val sliderMin = minOf(splitSliderMin, 31)
-                Slider(
+                EffectSlider(
                     value = splitNewPrefixSlider.toFloat(),
                     onValueChange = { value ->
                         val intValue = value.toInt()
@@ -303,14 +325,7 @@ fun SplitScreen(onBack: () -> Unit) {
                     },
                     valueRange = sliderMin.toFloat()..32f,
                     steps = 32 - sliderMin - 1,
-                    colors = SliderDefaults.colors(
-                        thumbColor = c.primary,
-                        activeTrackColor = c.primary,
-                        inactiveTrackColor = c.sliderTrack
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp)
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             } else {
                 SectionLabel(labelText = "各子网主机数（逗号分隔，最多 16 组）")
@@ -332,7 +347,7 @@ fun SplitScreen(onBack: () -> Unit) {
                 )
             }
         }
-        CalcButtonArea(onCalcClick = { calculateSplit() })
+        CalcButtonArea(buttonText = "开始划分", onCalcClick = { calculateSplit() })
         ErrorRowArea(errorText = errorText)
         SplitResultArea(
             subnets = splitSubnets,
@@ -355,9 +370,10 @@ private fun RowScope.SplitModeChip(chipLabel: String, selected: Boolean, onClick
     Box(
         modifier = Modifier
             .weight(1f)
-            .height(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) c.primary else c.inputBg)
+            .height(34.dp)
+            .clip(RoundedCornerShape(17.dp))
+            .background(if (selected) c.cardBg else androidx.compose.ui.graphics.Color.Transparent)
+            .border(1.dp, if (selected) c.cardBorder else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(17.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -365,7 +381,7 @@ private fun RowScope.SplitModeChip(chipLabel: String, selected: Boolean, onClick
             text = chipLabel,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) androidx.compose.ui.graphics.Color.White else c.textSecondary
+            color = if (selected) c.primary else c.textSecondary
         )
     }
 }
@@ -379,108 +395,116 @@ private fun SplitResultArea(
     onCopySubnet: (SplitSubnetInfo) -> Unit
 ) {
     val c = LocalAppColors.current
+    val barPalette = listOf(
+        Color(0xFF3D6BFF), Color(0xFF7C5CFF), Color(0xFF0EA5A5),
+        Color(0xFFF59E0B), Color(0xFFEF4444)
+    )
+    val barSoft = listOf(
+        Color(0x143D6BFF), Color(0x147C5CFF), Color(0x140EA5A5),
+        Color(0x14F59E0B), Color(0x14EF4444)
+    )
+    fun tagOf(subnet: SplitSubnetInfo): String {
+        if (subnet.hostsNeeded > 0) return "供 ${subnet.hostsNeeded} 台"
+        if (subnet.cidrText.endsWith("/32")) return "/32 单主机"
+        if (subnet.cidrText.endsWith("/31")) return "/31 点对点"
+        return "可用 ${subnet.usableCount} 台"
+    }
+    fun tagIndex(subnet: SplitSubnetInfo, index: Int): Int {
+        val tag = tagOf(subnet)
+        if (tag.startsWith("/31")) return 3
+        if (tag.startsWith("/32")) return 4
+        return index % barPalette.size
+    }
     if (subnets.isNotEmpty()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(c.cardBg)
-                .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
-                .padding(12.dp)
+                .padding(top = 14.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "划分结果",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${subnets.size} 个子网",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(c.primarySoft)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
             Text(
                 text = summary,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = c.textSecondary,
-                lineHeight = 18.sp,
+                lineHeight = 17.sp,
                 modifier = Modifier.fillMaxWidth()
             )
-            subnets.take(renderLimit).forEach { subnet ->
-                Column(
+            subnets.take(renderLimit).forEachIndexed { index, subnet ->
+                val tintIdx = tagIndex(subnet, index)
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.inputBg)
+                        .padding(top = 7.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.cardBg)
+                        .border(1.dp, c.cardBorder, RoundedCornerShape(14.dp))
                         .clickable { onCopySubnet(subnet) }
-                        .padding(top = 12.dp, bottom = 12.dp, start = 12.dp, end = 12.dp)
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(barPalette[index % barPalette.size])
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 10.dp)
                     ) {
-                        Text(
-                            text = "子网 ${subnet.subnetIndex}",
-                            fontSize = 11.sp,
-                            color = c.textSecondary
-                        )
-                        if (subnet.hostsNeeded > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .height(18.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(c.inputBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "需求 ${subnet.hostsNeeded} 台",
-                                    fontSize = 11.sp,
-                                    color = c.textSecondary,
-                                    modifier = Modifier.padding(horizontal = 8.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
                         Text(
                             text = subnet.cidrText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = c.primary,
+                            color = c.textPrimary,
                             fontFamily = FontFamily.Monospace
                         )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "掩码",
-                            fontSize = 11.sp,
-                            color = c.textSecondary
-                        )
-                        Text(
-                            text = subnet.maskText,
-                            fontSize = 12.sp,
-                            color = c.textPrimary,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            text = "可用 ${subnet.usableCount}",
-                            fontSize = 11.sp,
-                            color = c.textSecondary
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                    ) {
                         Text(
                             text = subnet.rangeText,
-                            fontSize = 12.sp,
-                            color = c.textPrimary,
+                            fontSize = 11.sp,
+                            color = c.textSecondary,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.padding(top = 3.dp)
                         )
                     }
+                    Text(
+                        text = tagOf(subnet),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = barPalette[tintIdx],
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(barSoft[tintIdx])
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
             }
             if (renderLimit < subnets.size) {

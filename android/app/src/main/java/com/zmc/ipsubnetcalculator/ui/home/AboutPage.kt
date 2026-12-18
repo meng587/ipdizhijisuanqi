@@ -154,6 +154,8 @@ fun AboutPage(onScrollDelta: (Int) -> Unit) {
     val scrollState = rememberScrollState()
     ScrollDeltaReporter(scrollState = scrollState, onScrollDelta = onScrollDelta)
 
+    ThemePickerCard()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -495,7 +497,7 @@ private fun UpdateFilledButton(text: String, onClick: () -> Unit) {
             text = text,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = c.onPrimary
         )
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -90,6 +92,7 @@ fun IpLookupScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val performCopy = rememberPerformCopy()
 
+    var ipTab by remember { mutableStateOf(0) }
     var ipLookupText by remember { mutableStateOf("") }
     var ipLooking by remember { mutableStateOf(false) }
     var localIpText by remember { mutableStateOf("") }
@@ -477,24 +480,70 @@ fun IpLookupScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) { refreshLocalIp() }
 
-    PanelScaffold(title = "IP 查询", onBack = onBack) {
-        SectionLabel(labelText = "本机内网 IP")
+    PanelScaffold(
+        title = "IP 查询",
+        onBack = onBack,
+        trailingText = "复制报告",
+        onTrailing = {
+            val lines = ipDisplayResults.mapNotNull { item ->
+                item.info?.let { info -> "${info.query} ${info.country} ${info.region} ${info.city}" }
+            }
+            if (lines.isNotEmpty()) {
+                copyRowValue("lookup_report", lines.joinToString("\n"))
+            }
+        }
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 6.dp)
-                .height(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(c.inputBg)
-                .padding(horizontal = 14.dp),
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppTextField(
+                value = ipLookupText,
+                onValueChange = { text -> handleIpLookupChange(text) },
+                placeholder = "输入 IP 地址，如 8.8.8.8",
+                isError = ipLookupError.isNotEmpty(),
+                highlightFocus = true,
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd)))
+                    .clickable(enabled = !ipLooking) { startIpLookup() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (ipLooking) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = "查询",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+        InputError(errorText = ipLookupError)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (localIpText.isNotEmpty()) localIpText else "获取中…",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.primary,
-                fontFamily = FontFamily.Monospace,
+                text = "本机内网 IP  ${if (localIpText.isNotEmpty()) localIpText else "获取中…"}",
+                fontSize = 11.sp,
+                color = c.textSecondary,
                 modifier = Modifier.weight(1f)
             )
             Icon(
@@ -502,7 +551,7 @@ fun IpLookupScreen(onBack: () -> Unit) {
                 contentDescription = null,
                 tint = c.textSecondary,
                 modifier = Modifier
-                    .size(16.dp)
+                    .size(15.dp)
                     .clickable {
                         Haptics.tick(view)
                         localIpText = ""
@@ -510,42 +559,45 @@ fun IpLookupScreen(onBack: () -> Unit) {
                     }
             )
         }
-        SectionLabel(labelText = "查询 IP 归属（留空查公网出口）")
-        AppTextField(
-            value = ipLookupText,
-            onValueChange = { text -> handleIpLookupChange(text) },
-            placeholder = "例如 8.8.8.8",
-            isError = ipLookupError.isNotEmpty(),
-            modifier = Modifier.padding(top = 6.dp)
-        )
-        InputError(errorText = ipLookupError)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 14.dp)
-                .height(48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd)))
-                .clickable(enabled = !ipLooking) { startIpLookup() },
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (ipLooking) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = Color.White,
-                    strokeWidth = 2.dp
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+        ErrorRowArea(errorText = errorText)
+        val heroItem = ipDisplayResults.firstOrNull { it.info != null }
+        if (heroItem != null || ipInsight != null) {
+            val heroInfo = heroItem?.info
+            val heroCity = when {
+                heroInfo != null && heroInfo.region.isNotEmpty() && heroInfo.city.isNotEmpty() && heroInfo.region != heroInfo.city -> "${heroInfo.region} · ${heroInfo.city}"
+                heroInfo != null && heroInfo.city.isNotEmpty() -> heroInfo.city
+                heroInfo != null && heroInfo.region.isNotEmpty() -> heroInfo.region
+                heroInfo != null && heroInfo.country.isNotEmpty() -> heroInfo.country
+                heroInfo != null -> heroInfo.query
+                ipInsight != null -> ipInsight!!.queryIp
+                else -> "—"
             }
-            Text(
-                text = if (ipLooking) "查询中…" else "查询",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White
+            val heroIspText = heroItem?.ispText ?: ""
+            val heroAsText = ipInsight?.asText ?: ""
+            val heroIsp = when {
+                heroIspText.isNotEmpty() && heroAsText.isNotEmpty() -> "$heroIspText · $heroAsText"
+                heroIspText.isNotEmpty() -> heroIspText
+                else -> heroAsText
+            }
+            val heroScore = finalRiskScore()
+            val heroBadges = mutableListOf<Triple<String, Color, Color>>()
+            val heroInsight = ipInsight
+            if (heroInsight != null) {
+                heroBadges.add(Triple(heroInsight.ipTypeText, ipTypeBadgeColor(heroInsight.ipType), ipTypeBadgeBg(heroInsight.ipType)))
+                heroBadges.add(Triple(nativeBadgeText(heroInsight.nativeKind), nativeBadgeColor(heroInsight.nativeKind), nativeBadgeBg(heroInsight.nativeKind)))
+                if (heroInsight.proxyTagged) {
+                    heroBadges.add(Triple("代理 / VPN", c.errorText, c.dangerSoft))
+                }
+            }
+            IpConclusionHero(
+                city = heroCity,
+                ispLine = heroIsp,
+                score = heroScore,
+                scoreColor = riskScoreColor(heroScore),
+                scoreLabel = riskScoreLabel(heroScore),
+                badges = heroBadges
             )
         }
-        ErrorRowArea(errorText = errorText)
         ipDisplayResults.forEach { item ->
             IpDisplayCard(item = item, onCopy = onCopyRow)
         }
@@ -582,16 +634,10 @@ fun IpLookupScreen(onBack: () -> Unit) {
                     .border(1.dp, c.cardBorder, RoundedCornerShape(16.dp))
                     .padding(12.dp)
             ) {
-                Text(
-                    text = "IP 解读与泄露检测",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = c.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                )
                 if (insight != null) {
+                    IpTabBar(selected = ipTab, onSelect = { ipTab = it })
+                }
+                if (insight != null && ipTab == 0) {
                     FlowRow(modifier = Modifier.fillMaxWidth()) {
                         InsightBadge(
                             badgeText = insight.ipTypeText,
@@ -611,40 +657,6 @@ fun IpLookupScreen(onBack: () -> Unit) {
                             )
                         }
                     }
-                    val score = finalRiskScore()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "综合风控分",
-                            fontSize = 12.sp,
-                            color = c.textSecondary
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            text = if (score >= 0) score.toString() else "…",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = riskScoreColor(score)
-                        )
-                        Text(
-                            text = " / 100 ${riskScoreLabel(score)}",
-                            fontSize = 12.sp,
-                            color = riskScoreColor(score)
-                        )
-                    }
-                    if (riskSources.isNotEmpty()) {
-                        riskSources.forEach { src ->
-                            InfoLine(
-                                lineLabel = src.sourceName,
-                                lineValue = riskSourceValueText(src),
-                                onCopy = onCopyRow
-                            )
-                        }
-                    }
                     InfoLine(lineLabel = "ASN", lineValue = insight.asText, onCopy = onCopyRow)
                     InfoLine(lineLabel = "IP 范围", lineValue = insight.ipRangeText, onCopy = onCopyRow)
                     InfoLine(
@@ -659,7 +671,7 @@ fun IpLookupScreen(onBack: () -> Unit) {
                         color = c.textSecondary,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 4.dp)
+                            .padding(top = 6.dp)
                     )
                     Text(
                         text = insight.nativeDesc,
@@ -677,9 +689,52 @@ fun IpLookupScreen(onBack: () -> Unit) {
                             .fillMaxWidth()
                             .padding(top = 4.dp)
                     )
+                }
+                if (insight != null && ipTab == 1) {
+                    val score = finalRiskScore()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "综合风控分",
+                            fontSize = 12.sp,
+                            color = c.textSecondary
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = if (score >= 0) score.toString() else "…",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = riskScoreColor(score)
+                        )
+                        Text(
+                            text = " / 100 ${riskScoreLabel(score)}",
+                            fontSize = 12.sp,
+                            color = riskScoreColor(score)
+                        )
+                    }
+                    if (riskSources.isNotEmpty()) {
+                        riskSources.forEachIndexed { idx, src ->
+                            val srcColor = riskScoreColor(src.riskScore)
+                            val srcDesc = if (src.errorText.isNotEmpty()) src.errorText else src.detailText.ifEmpty { "暂无描述" }
+                            val srcValue = if (src.riskScore >= 0) src.riskScore.toString() else riskSourceValueText(src)
+                            RiskSourceRow(
+                                idx = idx,
+                                name = src.sourceName,
+                                desc = srcDesc,
+                                score = src.riskScore,
+                                scoreColor = srcColor,
+                                valueText = srcValue,
+                                onCopy = onCopyRow
+                            )
+                        }
+                    }
                     HorizontalDivider(
                         color = c.divider,
-                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
+                        modifier = Modifier.padding(top = 8.dp, bottom = 6.dp)
                     )
                     Text(
                         text = "场景建议",
@@ -690,14 +745,34 @@ fun IpLookupScreen(onBack: () -> Unit) {
                             .fillMaxWidth()
                             .padding(bottom = 2.dp)
                     )
-                    sceneAdvices.forEach { scene ->
-                        SceneAdviceRow(
-                            sceneName = scene.sceneName,
-                            adviceText = scene.adviceText,
-                            adviceColor = adviceTextColor(scene.adviceLevel)
-                        )
+                    sceneAdvices.chunked(3).forEach { rowScenes ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowScenes.forEach { scene ->
+                                val chipBg = when (scene.adviceLevel) {
+                                    IpAdviceLevel.RECOMMENDED -> c.successSoft
+                                    IpAdviceLevel.NOT_RECOMMENDED -> c.dangerSoft
+                                    else -> c.warnSoft
+                                }
+                                SceneAdviceChip(
+                                    sceneName = scene.sceneName,
+                                    adviceText = scene.adviceText,
+                                    adviceColor = adviceTextColor(scene.adviceLevel),
+                                    chipBg = chipBg,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            repeat(3 - rowScenes.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
+                if (insight == null || ipTab == 2) {
                 if (multi != null || httpExitIp.isNotEmpty() || stunVerdict.isNotEmpty()) {
                     HorizontalDivider(
                         color = c.divider,
@@ -775,16 +850,46 @@ fun IpLookupScreen(onBack: () -> Unit) {
                         )
                     }
                 }
+                    if (insight != null && multi == null && httpExitIp.isEmpty() && stunVerdict.isEmpty() && leak == null) {
+                        Text(
+                            text = "泄露检测结果尚未返回或不可用",
+                            fontSize = 12.sp,
+                            color = c.textSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp)
+                        )
+                    }
+                }
+}
+        }
+        var sourceExpanded by remember { mutableStateOf(false) }
+        Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(28.dp).clickable { sourceExpanded = !sourceExpanded },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("数据说明", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = c.primary)
+                Text(
+                    "归属与风控信息仅供参考",
+                    fontSize = 11.sp,
+                    color = c.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(if (sourceExpanded) "收起" else "查看来源", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = c.primary)
+            }
+            if (sourceExpanded) {
+                Text(
+                    text = "归属数据来自 太平洋 whois / 百度 / ip-api.com / ipinfo.io；解读与检测数据来自 ip-api.com / stat.ripe.net / edns.ip-api.com / proxycheck.io / AbuseIPDB / IPQualityScore / STUN 服务器（cloudflare / bilibili / miwifi / qq），仅供参考",
+                    fontSize = 11.sp,
+                    color = c.textSecondary,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
-        Text(
-            text = "归属数据来自 太平洋 whois / 百度 / ip-api.com / ipinfo.io；解读与检测数据来自 ip-api.com / stat.ripe.net / edns.ip-api.com / proxycheck.io / AbuseIPDB / IPQualityScore / STUN 服务器（cloudflare / bilibili / miwifi / qq），仅供参考",
-            fontSize = 11.sp,
-            color = c.textSecondary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp)
-        )
     }
 }
 
@@ -965,5 +1070,260 @@ private fun IpDisplayCard(item: IpDisplayResult, onCopy: (String, String) -> Uni
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun IpTabBar(selected: Int, onSelect: (Int) -> Unit) {
+    val c = LocalAppColors.current
+    val titles = listOf("概览", "风控分", "泄露检测")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            titles.forEachIndexed { idx, title ->
+                val active = selected == idx
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(idx) },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = title,
+                        fontSize = 13.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        color = if (active) c.primary else c.textSecondary
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .width(20.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(if (active) c.primary else Color.Transparent)
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(c.divider)
+        )
+    }
+}
+
+private fun sourceShortName(name: String): String {
+    val upper = name.uppercase()
+    if (upper.contains("ABUSE")) return "AB"
+    if (upper.contains("IPQS") || upper.contains("IPQUALITY")) return "IQ"
+    if (upper.contains("PROXY")) return "PX"
+    return name.take(2).uppercase()
+}
+
+private fun sourceIconBg(idx: Int): Color {
+    val palette = listOf(Color(0x1AEF4444), Color(0x1A3D6BFF), Color(0x1A0EA5A5))
+    return palette[idx % palette.size]
+}
+
+private fun sourceIconColor(idx: Int): Color {
+    val palette = listOf(Color(0xFFDC3545), Color(0xFF3D6BFF), Color(0xFF0B8A8A))
+    return palette[idx % palette.size]
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IpConclusionHero(
+    city: String,
+    ispLine: String,
+    score: Int,
+    scoreColor: Color,
+    scoreLabel: String,
+    badges: List<Triple<String, Color, Color>>
+) {
+    val c = LocalAppColors.current
+    val pct = if (score < 0) 0f else (score.coerceIn(0, 100) / 100f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.cardBg)
+            .border(1.dp, c.cardBorder, RoundedCornerShape(18.dp))
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (badges.isNotEmpty()) {
+                    FlowRow(modifier = Modifier.fillMaxWidth()) {
+                        badges.forEach { (badgeText, badgeTextColor, badgeBgColor) ->
+                            InsightBadge(
+                                badgeText = badgeText,
+                                badgeTextColor = badgeTextColor,
+                                badgeBgColor = badgeBgColor
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = city,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.textPrimary,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                if (ispLine.isNotEmpty()) {
+                    Text(
+                        text = ispLine,
+                        fontSize = 12.sp,
+                        color = c.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(74.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    progress = { pct },
+                    modifier = Modifier.size(74.dp),
+                    color = scoreColor,
+                    trackColor = c.sliderTrack,
+                    strokeWidth = 7.dp
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = if (score >= 0) score.toString() else "…",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = scoreColor
+                    )
+                    Text(
+                        text = scoreLabel,
+                        fontSize = 9.sp,
+                        color = c.textSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RiskSourceRow(
+    idx: Int,
+    name: String,
+    desc: String,
+    score: Int,
+    scoreColor: Color,
+    valueText: String,
+    onCopy: (String, String) -> Unit
+) {
+    val c = LocalAppColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCopy(name, valueText) }
+            .padding(top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(sourceIconBg(idx)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = sourceShortName(name),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = sourceIconColor(idx)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 10.dp, end = 8.dp)
+        ) {
+            Text(
+                text = name,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = c.textPrimary
+            )
+            Text(
+                text = desc,
+                fontSize = 11.sp,
+                color = c.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            val meter = if (score <= 0) 0.04f else (score.coerceIn(0, 100) / 100f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(c.sliderTrack)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(meter)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(scoreColor)
+                )
+            }
+        }
+        Text(
+            text = if (score >= 0) score.toString() else "—",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = scoreColor
+        )
+    }
+}
+
+@Composable
+private fun SceneAdviceChip(
+    sceneName: String,
+    adviceText: String,
+    adviceColor: Color,
+    chipBg: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(chipBg)
+            .padding(start = 10.dp, end = 10.dp, top = 7.dp, bottom = 7.dp)
+    ) {
+        Text(
+            text = sceneName,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = adviceColor
+        )
+        Text(
+            text = adviceText,
+            fontSize = 10.sp,
+            color = adviceColor,
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }

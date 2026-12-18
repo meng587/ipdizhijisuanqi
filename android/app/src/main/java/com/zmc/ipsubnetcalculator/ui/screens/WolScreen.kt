@@ -784,7 +784,7 @@ private fun WolMacSegmentField(
 }
 
 @Composable
-private fun WolSwipeActionButton(label: String, icon: ImageVector, bgColor: Color, onClick: () -> Unit) {
+private fun WolSwipeActionButton(label: String, icon: ImageVector, bgColor: Color, fgColor: Color, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .width(56.dp)
@@ -798,14 +798,14 @@ private fun WolSwipeActionButton(label: String, icon: ImageVector, bgColor: Colo
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White,
+            tint = fgColor,
             modifier = Modifier.size(17.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
             fontSize = 11.sp,
-            color = Color.White
+            color = fgColor
         )
     }
 }
@@ -840,12 +840,14 @@ private fun WolDeviceRow(
                 label = "编辑",
                 icon = Icons.Filled.Edit,
                 bgColor = c.primary,
+                fgColor = c.onPrimary,
                 onClick = onEdit
             )
             WolSwipeActionButton(
                 label = "删除",
                 icon = Icons.Filled.Delete,
                 bgColor = c.errorText,
+                fgColor = c.onError,
                 onClick = onDelete
             )
         }

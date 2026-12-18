@@ -1,3 +1,4 @@
+import { appColor } from '../../theme/ThemeManager';
 import { curves } from '@kit.ArkUI';
 import { IpSubnetRow } from '../UiTypes';
 
@@ -21,9 +22,9 @@ export struct DetailOverlayArea {
 
   private getCopyIconColor(rowId: string): ResourceColor {
     if (this.copiedRowId === rowId) {
-      return $r('app.color.primary_color');
+      return appColor('primary_color');
     }
-    return $r('app.color.text_secondary_color');
+    return appColor('text_secondary_color');
   }
 
   private getHeroLabel(): string {
@@ -47,14 +48,14 @@ export struct DetailOverlayArea {
           Column() {
             Text(this.getHeroLabel())
               .fontSize(12)
-              .fontColor($r('app.color.text_secondary_color'))
+              .fontColor(appColor('text_secondary_color'))
               .width('100%')
             if (this.getHeroValue().length > 28) {
               Marquee({ start: true, step: 2, loop: -1, src: this.getHeroValue() })
                 .width('100%')
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.primary_color'))
+                .fontColor(appColor('primary_color'))
                 .fontFamily('monospace')
                 .allowScale(false)
                 .margin({ top: 2 })
@@ -62,7 +63,7 @@ export struct DetailOverlayArea {
               Text(this.getHeroValue())
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.primary_color'))
+                .fontColor(appColor('primary_color'))
                 .fontFamily('monospace')
                 .width('100%')
                 .margin({ top: 2 })
@@ -73,12 +74,12 @@ export struct DetailOverlayArea {
           Column() {
             SymbolGlyph($r('sys.symbol.xmark'))
               .fontSize(18)
-              .fontColor([$r('app.color.text_secondary_color')])
+              .fontColor([appColor('text_secondary_color')])
           }
           .width(36)
           .height(36)
           .borderRadius(18)
-          .backgroundColor($r('app.color.input_bg_color'))
+          .backgroundColor(appColor('input_bg_color'))
           .justifyContent(FlexAlign.Center)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
           .onClick(() => {
@@ -88,7 +89,7 @@ export struct DetailOverlayArea {
         .width('100%')
         .padding(12)
         .borderRadius(12)
-        .linearGradient({ angle: 135, colors: [[$r('app.color.primary_soft_color'), 0], [$r('app.color.primary_soft_end_color'), 1]] })
+        .linearGradient({ angle: 135, colors: [[appColor('primary_soft_color'), 0], [appColor('primary_soft_end_color'), 1]] })
         .alignItems(VerticalAlign.Top)
         .geometryTransition(this.transitionId)
         .transition(TransitionEffect.OPACITY)
@@ -99,18 +100,18 @@ export struct DetailOverlayArea {
               if (index !== 0) {
                 Column() {
                   Divider()
-                    .color($r('app.color.divider_color'))
+                    .color(appColor('divider_color'))
                   Row() {
                     Column() {
                       Text(row.rowLabel)
                         .fontSize(13)
-                        .fontColor($r('app.color.text_secondary_color'))
+                        .fontColor(appColor('text_secondary_color'))
                         .width('100%')
                         .margin({ top: 12 })
                       if (row.rowValue.length > 28) {
                         Marquee({ start: true, step: 2, loop: -1, src: row.rowValue })
                           .width('100%')
-                          .fontColor($r('app.color.text_primary_color'))
+                          .fontColor(appColor('text_primary_color'))
                           .fontSize(16)
                           .fontWeight(FontWeight.Medium)
                           .fontFamily('monospace')
@@ -120,7 +121,7 @@ export struct DetailOverlayArea {
                         Text(row.rowValue)
                           .fontSize(16)
                           .fontWeight(FontWeight.Medium)
-                          .fontColor($r('app.color.text_primary_color'))
+                          .fontColor(appColor('text_primary_color'))
                           .fontFamily('monospace')
                           .width('100%')
                           .margin({ top: 3 })
@@ -147,7 +148,7 @@ export struct DetailOverlayArea {
             }, (row: IpSubnetRow) => `${row.rowId}_${row.rowValue}`)
             Text('点击任意行可复制到剪贴板')
               .fontSize(11)
-              .fontColor($r('app.color.text_secondary_color'))
+              .fontColor(appColor('text_secondary_color'))
               .width('100%')
               .textAlign(TextAlign.Center)
               .margin({ top: 18 })
@@ -155,9 +156,9 @@ export struct DetailOverlayArea {
           .width('100%')
           .padding(12)
           .borderRadius(16)
-          .backgroundColor($r('app.color.card_bg_color'))
-          .border({ width: 1, color: $r('app.color.card_border_color') })
-          .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+          .backgroundColor(appColor('card_bg_color'))
+          .border({ width: 1, color: appColor('card_border_color') })
+          .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
           .margin({ top: 12 })
         }
         .width('100%')
@@ -170,8 +171,8 @@ export struct DetailOverlayArea {
       .width('100%')
       .height('100%')
       .padding({ left: 16, right: 16, top: 48, bottom: 32 })
-      .backgroundColor($r('app.color.page_bg_color'))
-      .linearGradient({ angle: 180, colors: [[$r('app.color.page_bg_top_color'), 0], [$r('app.color.page_bg_color'), 0.45]] })
+      .backgroundColor(appColor('page_bg_color'))
+      .linearGradient({ angle: 180, colors: [[appColor('page_bg_top_color'), 0], [appColor('page_bg_color'), 0.45]] })
       .transition(TransitionEffect.asymmetric(
         TransitionEffect.OPACITY.animation({ duration: 1 }),
         TransitionEffect.OPACITY.animation({ duration: 350, curve: Curve.Friction })

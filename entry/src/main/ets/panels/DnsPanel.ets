@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
@@ -127,24 +128,24 @@ export struct DnsPanel {
       Text(options.listTitle)
         .fontSize(12)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.text_secondary_color'))
+        .fontColor(appColor('text_secondary_color'))
         .width('100%')
         .margin({ top: 6 })
       ForEach(options.addrList, (addr: string) => {
         Row() {
           Text(addr)
             .fontSize(13)
-            .fontColor($r('app.color.text_primary_color'))
+            .fontColor(appColor('text_primary_color'))
             .fontFamily('monospace')
             .layoutWeight(1)
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(12)
-            .fontColor([$r('app.color.text_secondary_color')])
+            .fontColor([appColor('text_secondary_color')])
         }
         .width('100%')
         .padding({ top: 8, bottom: 8, left: 12, right: 12 })
         .borderRadius(10)
-        .backgroundColor($r('app.color.input_bg_color'))
+        .backgroundColor(appColor('input_bg_color'))
         .margin({ top: 6 })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
         .onClick(() => {
@@ -161,30 +162,44 @@ export struct DnsPanel {
 
   @Builder
   DnsActionSheetBuilder() {
-    Column({ space: 12 }) {
+    Column({ space: 10 }) {
+      Column({ space: 3 }) {
+        Text(`${this.dnsActionAddress} · 选择操作`)
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(appColor('text_primary_color'))
+        Text('选择要跳转的功能或复制连接信息')
+          .fontSize(12)
+          .fontColor(appColor('text_secondary_color'))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .margin({ bottom: 2 })
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.magnifyingglass'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('端口扫描')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('扫描该主机的常用端口')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -197,26 +212,28 @@ export struct DnsPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.dot_radiowaves_left_and_right'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('Telnet 连接')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('连接该主机指定端口收发数据')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -229,26 +246,28 @@ export struct DnsPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.dot_radiowaves'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('Ping 延迟测试')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('测试该主机指定端口的连接延迟')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -261,26 +280,28 @@ export struct DnsPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.text_clipboard'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('复制 IP 地址')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('复制该地址到剪贴板')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -290,7 +311,7 @@ export struct DnsPanel {
       })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, bottom: 24 })
+    .padding({ left: 16, right: 16, top: 24, bottom: 30 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -309,10 +330,10 @@ export struct DnsPanel {
               .width('100%')
               .height(48)
               .fontSize(15)
-              .fontColor(this.dnsHostError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-              .placeholderColor($r('app.color.text_secondary_color'))
-              .caretColor($r('app.color.primary_color'))
-              .backgroundColor($r('app.color.input_bg_color'))
+              .fontColor(this.dnsHostError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+              .placeholderColor(appColor('text_secondary_color'))
+              .caretColor(appColor('primary_color'))
+              .backgroundColor(appColor('input_bg_color'))
               .borderRadius(12)
               .padding({ left: 14, right: 14 })
               .margin({ top: 6 })
@@ -337,8 +358,8 @@ export struct DnsPanel {
               .width('100%')
               .height(48)
               .borderRadius(24)
-              .linearGradient({ angle: 135, colors: [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]] })
-              .shadow({ radius: 12, color: $r('app.color.button_shadow_color'), offsetY: 6 })
+              .linearGradient({ angle: 135, colors: [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]] })
+              .shadow({ radius: 12, color: appColor('button_shadow_color'), offsetY: 6 })
               .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
               .margin({ top: 14 })
               .enabled(!this.dnsResolving)
@@ -351,12 +372,12 @@ export struct DnsPanel {
                 Row() {
                   Text(this.dnsResolving ? '解析中…' : '解析结果')
                     .fontSize(13)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                   Blank()
                   Text(`IPv4 ${this.dnsIpv4List.length} 条 · IPv6 ${this.dnsIpv6List.length} 条`)
                     .fontSize(13)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor($r('app.color.primary_color'))
+                    .fontColor(appColor('primary_color'))
                 }
                 .width('100%')
                 if (this.dnsIpv4List.length > 0) {
@@ -367,7 +388,7 @@ export struct DnsPanel {
                 }
                 Text('点击解析出的 IP 地址可选择 端口扫描 / Telnet / Ping')
                   .fontSize(11)
-                  .fontColor($r('app.color.text_secondary_color'))
+                  .fontColor(appColor('text_secondary_color'))
                   .width('100%')
                   .textAlign(TextAlign.Center)
                   .margin({ top: 10 })
@@ -375,15 +396,15 @@ export struct DnsPanel {
               .width('100%')
               .padding(12)
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg_color'))
-              .border({ width: 1, color: $r('app.color.card_border_color') })
-              .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+              .backgroundColor(appColor('card_bg_color'))
+              .border({ width: 1, color: appColor('card_border_color') })
+              .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
               .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
               .margin({ top: 12 })
               .bindSheet($$this.dnsActionVisible, this.DnsActionSheetBuilder(), {
-                title: { title: `${this.dnsActionAddress} · 选择操作` },
-                detents: [SheetSize.MEDIUM],
-                blurStyle: BlurStyle.Thick,
+                detents: [SheetSize.FIT_CONTENT],
+                backgroundColor: appColor('page_bg_color'),
+                maskColor: '#66000000',
                 showClose: false,
                 dragBar: true
               })
@@ -392,29 +413,29 @@ export struct DnsPanel {
               Text('说明')
                 .fontSize(13)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.text_primary_color'))
+                .fontColor(appColor('text_primary_color'))
                 .width('100%')
               Text('· 通过系统默认网络（含 VPN）的 DNS 服务器解析域名')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .lineHeight(17)
                 .margin({ top: 8 })
               Text('· 同时返回 A（IPv4）与 AAAA（IPv6）记录，网站常有多条解析结果')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .lineHeight(17)
                 .margin({ top: 4 })
               Text('· 域名不存在、DNS 被劫持或网络异常时解析会失败')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .lineHeight(17)
                 .margin({ top: 4 })
               Text('· 点击解析出的 IP 地址（IPv4 / IPv6）可直接发起 端口扫描 / Telnet / Ping')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .lineHeight(17)
                 .margin({ top: 4 })
@@ -422,7 +443,7 @@ export struct DnsPanel {
             .width('100%')
             .padding(12)
             .borderRadius(16)
-            .backgroundColor($r('app.color.input_bg_color'))
+            .backgroundColor(appColor('input_bg_color'))
             .margin({ top: 12 })
             .alignItems(HorizontalAlign.Start)
           }

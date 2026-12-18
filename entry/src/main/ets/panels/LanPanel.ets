@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
@@ -152,30 +153,44 @@ export struct LanPanel {
 
   @Builder
   LanActionSheetBuilder() {
-    Column({ space: 12 }) {
+    Column({ space: 10 }) {
+      Column({ space: 3 }) {
+        Text(`${this.lanActionIp} · 选择操作`)
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(appColor('text_primary_color'))
+        Text('选择要跳转的功能或复制连接信息')
+          .fontSize(12)
+          .fontColor(appColor('text_secondary_color'))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .margin({ bottom: 2 })
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.magnifyingglass'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('端口扫描')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('扫描该设备的常用端口')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -188,26 +203,28 @@ export struct LanPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.dot_radiowaves_left_and_right'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('Telnet 连接')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('连接该设备端口收发数据')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -221,26 +238,28 @@ export struct LanPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.dot_radiowaves'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('Ping 延迟测试')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('测试该设备端口的连接延迟')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -254,26 +273,28 @@ export struct LanPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.text_clipboard'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('复制 IP 地址')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('复制该设备地址到剪贴板')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -284,26 +305,28 @@ export struct LanPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.power'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('添加为 WoL 设备')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('以该设备 IP 预填唤醒设备表单')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -315,7 +338,7 @@ export struct LanPanel {
       })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, bottom: 24 })
+    .padding({ left: 16, right: 16, top: 24, bottom: 30 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -334,18 +357,18 @@ export struct LanPanel {
               Text(this.lanDetecting ? '获取中…' : (this.lanSubnetText.length > 0 ? this.lanSubnetText : '未获取，点击右侧刷新'))
                 .fontSize(16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(this.lanSubnetText.length > 0 ? $r('app.color.primary_color') : $r('app.color.text_secondary_color'))
+                .fontColor(this.lanSubnetText.length > 0 ? appColor('primary_color') : appColor('text_secondary_color'))
                 .fontFamily('monospace')
                 .layoutWeight(1)
               if (this.lanDetecting) {
                 LoadingProgress()
                   .width(18)
                   .height(18)
-                  .color($r('app.color.text_secondary_color'))
+                  .color(appColor('text_secondary_color'))
               } else {
                 SymbolGlyph($r('sys.symbol.arrow_clockwise'))
                   .fontSize(16)
-                  .fontColor([$r('app.color.primary_color')])
+                  .fontColor([appColor('primary_color')])
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
                   .onClick(() => {
                     this.tickHaptic();
@@ -356,7 +379,7 @@ export struct LanPanel {
             .width('100%')
             .height(48)
             .borderRadius(12)
-            .backgroundColor($r('app.color.input_bg_color'))
+            .backgroundColor(appColor('input_bg_color'))
             .padding({ left: 14, right: 14 })
             .margin({ top: 6 })
             SectionLabel({ labelText: '扫描范围（CIDR）' })
@@ -364,10 +387,10 @@ export struct LanPanel {
               .width('100%')
               .height(48)
               .fontSize(15)
-              .fontColor(this.lanCidrError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-              .placeholderColor($r('app.color.text_secondary_color'))
-              .caretColor($r('app.color.primary_color'))
-              .backgroundColor($r('app.color.input_bg_color'))
+              .fontColor(this.lanCidrError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+              .placeholderColor(appColor('text_secondary_color'))
+              .caretColor(appColor('primary_color'))
+              .backgroundColor(appColor('input_bg_color'))
               .borderRadius(12)
               .padding({ left: 14, right: 14 })
               .margin({ top: 6 })
@@ -392,8 +415,8 @@ export struct LanPanel {
               .width('100%')
               .height(48)
               .borderRadius(24)
-              .linearGradient({ angle: 135, colors: [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]] })
-              .shadow({ radius: 12, color: $r('app.color.button_shadow_color'), offsetY: 6 })
+              .linearGradient({ angle: 135, colors: [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]] })
+              .shadow({ radius: 12, color: appColor('button_shadow_color'), offsetY: 6 })
               .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
               .margin({ top: 14 })
               .onClick(() => {
@@ -404,51 +427,51 @@ export struct LanPanel {
                 Row() {
                   Text(this.lanRunning ? '扫描中…' : '扫描完成')
                     .fontSize(13)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                   Blank()
                   Text(`在线 ${this.lanHosts.length} / 已扫 ${this.lanDoneCount}`)
                     .fontSize(13)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor($r('app.color.primary_color'))
+                    .fontColor(appColor('primary_color'))
                 }
                 .width('100%')
                 Progress({ value: this.lanDoneCount, total: this.lanTotalCount, type: ProgressType.Linear })
                   .width('100%')
                   .height(6)
-                  .color($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.slider_track_color'))
+                  .color(appColor('primary_color'))
+                  .backgroundColor(appColor('slider_track_color'))
                   .margin({ top: 8 })
                 ForEach(this.lanHosts, (item: LanHostResult) => {
                   Row() {
                     Text(item.ip)
                       .fontSize(15)
                       .fontWeight(FontWeight.Bold)
-                      .fontColor($r('app.color.primary_color'))
+                      .fontColor(appColor('primary_color'))
                       .fontFamily('monospace')
                     if (item.serviceName.length > 0) {
                       Text(item.serviceName)
                         .fontSize(11)
-                        .fontColor($r('app.color.text_secondary_color'))
+                        .fontColor(appColor('text_secondary_color'))
                         .margin({ left: 8 })
                         .padding({ left: 8, right: 8 })
                         .height(18)
                         .borderRadius(9)
-                        .backgroundColor($r('app.color.card_bg_color'))
+                        .backgroundColor(appColor('card_bg_color'))
                     }
                     Blank()
                     Text(`端口 ${item.openPort}`)
                       .fontSize(12)
-                      .fontColor($r('app.color.text_secondary_color'))
+                      .fontColor(appColor('text_secondary_color'))
                       .fontFamily('monospace')
                     SymbolGlyph($r('sys.symbol.chevron_right'))
                       .fontSize(12)
-                      .fontColor([$r('app.color.text_secondary_color')])
+                      .fontColor([appColor('text_secondary_color')])
                       .margin({ left: 6 })
                   }
                   .width('100%')
                   .padding({ top: 10, bottom: 10, left: 12, right: 12 })
                   .borderRadius(12)
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .margin({ top: 8 })
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
                   .onClick(() => {
@@ -462,46 +485,46 @@ export struct LanPanel {
                 if (!this.lanRunning && this.lanHosts.length === 0) {
                   Text('未发现在线设备')
                     .fontSize(13)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                     .width('100%')
                     .textAlign(TextAlign.Center)
                     .margin({ top: 12 })
                 }
                 Text('点击在线设备可选择 端口扫描 / Telnet / Ping / 复制 IP / 添加为 WoL 设备')
                   .fontSize(11)
-                  .fontColor($r('app.color.text_secondary_color'))
+                  .fontColor(appColor('text_secondary_color'))
                   .width('100%')
                   .margin({ top: 10 })
               }
               .width('100%')
               .padding(12)
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg_color'))
-              .border({ width: 1, color: $r('app.color.card_border_color') })
-              .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+              .backgroundColor(appColor('card_bg_color'))
+              .border({ width: 1, color: appColor('card_border_color') })
+              .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
               .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
               .margin({ top: 12 })
               .alignItems(HorizontalAlign.Start)
               .bindSheet($$this.lanActionVisible, this.LanActionSheetBuilder(), {
-                title: { title: `${this.lanActionIp} · 选择操作` },
-                detents: [SheetSize.MEDIUM],
-                blurStyle: BlurStyle.Thick,
+                detents: [SheetSize.FIT_CONTENT],
+                backgroundColor: appColor('page_bg_color'),
+                maskColor: '#66000000',
                 showClose: false,
                 dragBar: true
               })
             }
             Text('系统未开放 ICMP，通过并发 TCP 探测常用端口（SMB / HTTP / HTTPS / SSH 等）判断设备是否在线；任一端口有响应即判定在线，未开放常用端口的设备无法被发现。仅支持 /24 - /30 网段，需与目标设备处于同一局域网。')
               .fontSize(11)
-              .fontColor($r('app.color.text_secondary_color'))
+              .fontColor(appColor('text_secondary_color'))
               .width('100%')
               .margin({ top: 10 })
           }
           .width('100%')
           .padding(12)
           .borderRadius(16)
-          .backgroundColor($r('app.color.card_bg_color'))
-          .border({ width: 1, color: $r('app.color.card_border_color') })
-          .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+          .backgroundColor(appColor('card_bg_color'))
+          .border({ width: 1, color: appColor('card_border_color') })
+          .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
           .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
         }
       }

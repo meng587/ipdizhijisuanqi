@@ -75,6 +75,13 @@ class WhoisClient {
                 tcp.connect(InetSocketAddress(server, WHOIS_PORT), WHOIS_CONNECT_TIMEOUT_MS)
                 readUntilClose(tcp, query)
             } catch (error: Exception) {
+                if (this@WhoisClient.current === tcp) {
+                    this@WhoisClient.current = null
+                }
+                try {
+                    tcp.close()
+                } catch (closeError: Exception) {
+                }
                 throw Exception(error.message)
             }
         }

@@ -6,7 +6,7 @@
     },
     {
       "name": "primary_color",
-      "value": "#3D7BFF"
+      "value": "#3D6BFF"
     },
     {
       "name": "card_bg_color",
@@ -14,51 +14,51 @@
     },
     {
       "name": "text_primary_color",
-      "value": "#1F2430"
+      "value": "#0F172A"
     },
     {
       "name": "text_secondary_color",
-      "value": "#8A93A6"
+      "value": "#64748B"
     },
     {
       "name": "input_bg_color",
-      "value": "#F5F7FA"
+      "value": "#F1F4FA"
     },
     {
       "name": "slider_track_color",
-      "value": "#E5E9F2"
+      "value": "#E2E8F0"
     },
     {
       "name": "divider_color",
-      "value": "#EEEFF2"
+      "value": "#E8EDF5"
     },
     {
       "name": "error_bg_color",
-      "value": "#FDECEC"
+      "value": "#FEE2E2"
     },
     {
       "name": "error_text_color",
-      "value": "#E84026"
+      "value": "#EF4444"
     },
     {
       "name": "gradient_start_color",
-      "value": "#3D7BFF"
+      "value": "#3D6BFF"
     },
     {
       "name": "gradient_end_color",
-      "value": "#10141F"
+      "value": "#131C3F"
     },
     {
       "name": "card_shadow_color",
-      "value": "#162F6BFF"
+      "value": "#1A3D6BFF"
     },
     {
       "name": "button_shadow_color",
-      "value": "#660B1B3D"
+      "value": "#400B1530"
     },
     {
       "name": "primary_soft_color",
-      "value": "#143D7BFF"
+      "value": "#143D6BFF"
     },
     {
       "name": "frosted_tint_color",
@@ -66,47 +66,47 @@
     },
     {
       "name": "page_bg_color",
-      "value": "#F4F6FA"
+      "value": "#F4F6FB"
     },
     {
       "name": "card_border_color",
-      "value": "#0F000000"
+      "value": "#140F172A"
     },
     {
       "name": "primary_soft_end_color",
-      "value": "#147B4DFF"
+      "value": "#1422B8E6"
     },
     {
       "name": "page_bg_top_color",
-      "value": "#E9EFFB"
+      "value": "#E9EEFC"
     },
     {
       "name": "vendor_action_color",
-      "value": "#00988C"
+      "value": "#0D9488"
     },
     {
       "name": "success_text_color",
-      "value": "#00988C"
+      "value": "#059669"
     },
     {
       "name": "warn_text_color",
-      "value": "#D97A00"
+      "value": "#D97706"
     },
     {
       "name": "success_soft_color",
-      "value": "#1400988C"
+      "value": "#1410B981"
     },
     {
       "name": "warn_soft_color",
-      "value": "#14D97A00"
+      "value": "#14F59E0B"
     },
     {
       "name": "danger_soft_color",
-      "value": "#14E84026"
+      "value": "#14EF4444"
     },
     {
       "name": "neutral_soft_color",
-      "value": "#148A93A6"
+      "value": "#1464748B"
     }
   ]
 }

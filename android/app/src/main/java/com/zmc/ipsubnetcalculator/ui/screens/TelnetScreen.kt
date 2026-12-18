@@ -318,7 +318,7 @@ fun TelnetScreen(onBack: () -> Unit) {
                             text = "发送",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White
+                            color = c.onPrimary
                         )
                     }
                 }

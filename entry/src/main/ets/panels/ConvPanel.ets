@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { parseNumberInBase } from '../model/BaseConvert';
 import {
   sanitizeHexDigitsText,
@@ -133,7 +134,7 @@ export struct ConvPanel {
 
   getConvOptionBg(base: number): ResourceColor {
     if (this.convSourceBase === base) {
-      return $r('app.color.primary_soft_color');
+      return appColor('primary_soft_color');
     }
     return Color.Transparent;
   }
@@ -179,15 +180,15 @@ export struct ConvPanel {
             Text(this.getConvBaseLabelOf(base))
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.primary_color'))
+              .fontColor(appColor('primary_color'))
               .layoutWeight(1)
             SymbolGlyph($r('sys.symbol.checkmark'))
               .fontSize(16)
-              .fontColor([$r('app.color.primary_color')])
+              .fontColor([appColor('primary_color')])
           } else {
             Text(this.getConvBaseLabelOf(base))
               .fontSize(15)
-              .fontColor($r('app.color.text_primary_color'))
+              .fontColor(appColor('text_primary_color'))
               .layoutWeight(1)
           }
         }
@@ -224,10 +225,10 @@ export struct ConvPanel {
                 .width('100%')
                 .height(48)
                 .fontSize(15)
-                .fontColor(this.convInputError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .fontColor(this.convInputError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(appColor('input_bg_color'))
                 .borderRadius(12)
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
@@ -239,16 +240,16 @@ export struct ConvPanel {
               Row() {
                 Text(this.getConvBaseLabel())
                   .fontSize(15)
-                  .fontColor($r('app.color.text_primary_color'))
+                  .fontColor(appColor('text_primary_color'))
                   .layoutWeight(1)
                 SymbolGlyph($r('sys.symbol.chevron_down'))
                   .fontSize(14)
-                  .fontColor([$r('app.color.text_secondary_color')])
+                  .fontColor([appColor('text_secondary_color')])
               }
               .width('100%')
               .height(48)
               .borderRadius(12)
-              .backgroundColor($r('app.color.input_bg_color'))
+              .backgroundColor(appColor('input_bg_color'))
               .padding({ left: 14, right: 14 })
               .margin({ top: 6 })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
@@ -266,9 +267,9 @@ export struct ConvPanel {
             .width('100%')
             .padding(12)
             .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .translate({ x: this.shakeOffset })
             .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
 

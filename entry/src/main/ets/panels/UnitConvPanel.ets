@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { curves } from '@kit.ArkUI';
 import {
   STORAGE_UNIT_LIST,
@@ -108,16 +109,16 @@ export struct UnitConvPanel {
 
   getSubModeChipBg(mode: number): ResourceColor {
     if (this.subMode === mode) {
-      return $r('app.color.primary_color');
+      return appColor('primary_color');
     }
-    return $r('app.color.input_bg_color');
+    return appColor('input_bg_color');
   }
 
   getSubModeChipTextColor(mode: number): ResourceColor {
     if (this.subMode === mode) {
       return Color.White;
     }
-    return $r('app.color.text_secondary_color');
+    return appColor('text_secondary_color');
   }
 
   getStorageUnitLabel(): string {
@@ -325,15 +326,15 @@ export struct UnitConvPanel {
               Text(unit.unitLabel)
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.primary_color'))
+                .fontColor(appColor('primary_color'))
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.checkmark'))
                 .fontSize(16)
-                .fontColor([$r('app.color.primary_color')])
+                .fontColor([appColor('primary_color')])
             } else {
               Text(unit.unitLabel)
                 .fontSize(15)
-                .fontColor($r('app.color.text_primary_color'))
+                .fontColor(appColor('text_primary_color'))
                 .layoutWeight(1)
             }
           }
@@ -341,7 +342,7 @@ export struct UnitConvPanel {
           .height(52)
           .borderRadius(12)
           .padding({ left: 16, right: 16 })
-          .backgroundColor(this.storageUnitIndex === index ? $r('app.color.primary_soft_color') : Color.Transparent)
+          .backgroundColor(this.storageUnitIndex === index ? appColor('primary_soft_color') : Color.Transparent)
           .margin({ top: 6 })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
           .onClick(() => {
@@ -358,15 +359,15 @@ export struct UnitConvPanel {
               Text(unit.unitLabel)
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.primary_color'))
+                .fontColor(appColor('primary_color'))
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.checkmark'))
                 .fontSize(16)
-                .fontColor([$r('app.color.primary_color')])
+                .fontColor([appColor('primary_color')])
             } else {
               Text(unit.unitLabel)
                 .fontSize(15)
-                .fontColor($r('app.color.text_primary_color'))
+                .fontColor(appColor('text_primary_color'))
                 .layoutWeight(1)
             }
           }
@@ -374,7 +375,7 @@ export struct UnitConvPanel {
           .height(52)
           .borderRadius(12)
           .padding({ left: 16, right: 16 })
-          .backgroundColor(this.rateUnitIndex === index ? $r('app.color.primary_soft_color') : Color.Transparent)
+          .backgroundColor(this.rateUnitIndex === index ? appColor('primary_soft_color') : Color.Transparent)
           .margin({ top: 6 })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
           .onClick(() => {
@@ -421,7 +422,7 @@ export struct UnitConvPanel {
 
             Text(this.getSubModeDesc(this.subMode))
               .fontSize(11)
-              .fontColor($r('app.color.text_secondary_color'))
+              .fontColor(appColor('text_secondary_color'))
               .width('100%')
               .textAlign(TextAlign.Center)
               .margin({ top: 8 })
@@ -436,10 +437,10 @@ export struct UnitConvPanel {
                   .width('100%')
                   .height(48)
                   .fontSize(15)
-                  .fontColor(this.inputError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                  .placeholderColor($r('app.color.text_secondary_color'))
-                  .caretColor($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .fontColor(this.inputError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                  .placeholderColor(appColor('text_secondary_color'))
+                  .caretColor(appColor('primary_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .borderRadius(12)
                   .padding({ left: 14, right: 14 })
                   .margin({ top: 6 })
@@ -455,16 +456,16 @@ export struct UnitConvPanel {
                 Row() {
                   Text(this.subMode === 0 ? this.getStorageUnitLabel() : this.getRateUnitLabel())
                     .fontSize(15)
-                    .fontColor($r('app.color.text_primary_color'))
+                    .fontColor(appColor('text_primary_color'))
                     .layoutWeight(1)
                   SymbolGlyph($r('sys.symbol.chevron_down'))
                     .fontSize(14)
-                    .fontColor([$r('app.color.text_secondary_color')])
+                    .fontColor([appColor('text_secondary_color')])
                 }
                 .width('100%')
                 .height(48)
                 .borderRadius(12)
-                .backgroundColor($r('app.color.input_bg_color'))
+                .backgroundColor(appColor('input_bg_color'))
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
                 .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
@@ -482,9 +483,9 @@ export struct UnitConvPanel {
               .width('100%')
               .padding(12)
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg_color'))
-              .border({ width: 1, color: $r('app.color.card_border_color') })
-              .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+              .backgroundColor(appColor('card_bg_color'))
+              .border({ width: 1, color: appColor('card_border_color') })
+              .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
               .margin({ top: 12 })
               .translate({ x: this.shakeOffset })
               .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
@@ -495,10 +496,10 @@ export struct UnitConvPanel {
                   .width('100%')
                   .height(88)
                   .fontSize(15)
-                  .fontColor($r('app.color.text_primary_color'))
-                  .placeholderColor($r('app.color.text_secondary_color'))
-                  .caretColor($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .fontColor(appColor('text_primary_color'))
+                  .placeholderColor(appColor('text_secondary_color'))
+                  .caretColor(appColor('primary_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .borderRadius(12)
                   .padding(12)
                   .margin({ top: 6 })
@@ -509,9 +510,9 @@ export struct UnitConvPanel {
               .width('100%')
               .padding(12)
               .borderRadius(16)
-              .backgroundColor($r('app.color.card_bg_color'))
-              .border({ width: 1, color: $r('app.color.card_border_color') })
-              .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+              .backgroundColor(appColor('card_bg_color'))
+              .border({ width: 1, color: appColor('card_border_color') })
+              .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
               .margin({ top: 12 })
               .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
             }

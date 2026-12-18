@@ -1,3 +1,4 @@
+import { appColor } from '../theme/ThemeManager';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
@@ -199,14 +200,14 @@ export struct ScanPanel {
     Text(chipLabel)
       .fontSize(13)
       .fontWeight(this.scanMode === chipMode ? FontWeight.Bold : FontWeight.Medium)
-      .fontColor(this.scanMode === chipMode ? Color.White : $r('app.color.text_secondary_color'))
+      .fontColor(this.scanMode === chipMode ? Color.White : appColor('text_secondary_color'))
       .layoutWeight(1)
       .height(36)
       .textAlign(TextAlign.Center)
       .borderRadius(10)
       .backgroundColor(this.scanMode === chipMode
-        ? $r('app.color.primary_color')
-        : $r('app.color.input_bg_color'))
+        ? appColor('primary_color')
+        : appColor('input_bg_color'))
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
       .onClick(() => {
         this.setScanMode(chipMode);
@@ -220,36 +221,36 @@ export struct ScanPanel {
         Row() {
           Text(this.scanRunning ? '扫描中…' : '扫描完成')
             .fontSize(13)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
           Blank()
           Text(`开放 ${this.scanOpenCount} / 已扫 ${this.scanDoneCount}`)
             .fontSize(13)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
         }
         .width('100%')
         Progress({ value: this.scanDoneCount, total: this.scanTotalCount, type: ProgressType.Linear })
           .width('100%')
           .height(6)
-          .color($r('app.color.primary_color'))
-          .backgroundColor($r('app.color.slider_track_color'))
+          .color(appColor('primary_color'))
+          .backgroundColor(appColor('slider_track_color'))
           .margin({ top: 8 })
         ForEach(this.scanResults, (item: ScanPortResult) => {
           Row() {
             Text(item.port.toString())
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.primary_color'))
+              .fontColor(appColor('primary_color'))
               .fontFamily('monospace')
             if (item.serviceName.length > 0) {
               Text(item.serviceName)
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .margin({ left: 8 })
                 .padding({ left: 8, right: 8 })
                 .height(18)
                 .borderRadius(9)
-                .backgroundColor($r('app.color.card_bg_color'))
+                .backgroundColor(appColor('card_bg_color'))
             }
             Blank()
             Text('开放')
@@ -257,13 +258,13 @@ export struct ScanPanel {
               .fontColor('#34C759')
             SymbolGlyph($r('sys.symbol.chevron_right'))
               .fontSize(12)
-              .fontColor([$r('app.color.text_secondary_color')])
+              .fontColor([appColor('text_secondary_color')])
               .margin({ left: 6 })
           }
           .width('100%')
           .padding({ top: 10, bottom: 10, left: 12, right: 12 })
           .borderRadius(12)
-          .backgroundColor($r('app.color.input_bg_color'))
+          .backgroundColor(appColor('input_bg_color'))
           .margin({ top: 8 })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
           .onClick(() => {
@@ -275,7 +276,7 @@ export struct ScanPanel {
         }, (item: ScanPortResult) => `${item.port}_${item.serviceName}`)
         Text('点击开放端口可选择 Telnet 连接或 Ping 测试')
           .fontSize(11)
-          .fontColor($r('app.color.text_secondary_color'))
+          .fontColor(appColor('text_secondary_color'))
           .width('100%')
           .textAlign(TextAlign.Center)
           .margin({ top: 10 })
@@ -283,15 +284,15 @@ export struct ScanPanel {
       .width('100%')
       .padding(12)
       .borderRadius(16)
-      .backgroundColor($r('app.color.card_bg_color'))
-      .border({ width: 1, color: $r('app.color.card_border_color') })
-      .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
       .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
       .margin({ top: 12 })
       .bindSheet($$this.scanActionVisible, this.ScanActionSheetBuilder(), {
-        title: { title: `端口 ${this.scanActionPort} · 选择操作` },
-        detents: [SheetSize.MEDIUM],
-        blurStyle: BlurStyle.Thick,
+        detents: [SheetSize.FIT_CONTENT],
+        backgroundColor: appColor('page_bg_color'),
+        maskColor: '#66000000',
         showClose: false,
         dragBar: true
       })
@@ -300,30 +301,44 @@ export struct ScanPanel {
 
   @Builder
   ScanActionSheetBuilder() {
-    Column({ space: 12 }) {
+    Column({ space: 10 }) {
+      Column({ space: 3 }) {
+        Text(`端口 ${this.scanActionPort} · 选择操作`)
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(appColor('text_primary_color'))
+        Text('选择要跳转的功能或复制连接信息')
+          .fontSize(12)
+          .fontColor(appColor('text_secondary_color'))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .margin({ bottom: 2 })
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.dot_radiowaves_left_and_right'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('Telnet 连接')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('连接该端口并收发数据')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -336,26 +351,28 @@ export struct ScanPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.dot_radiowaves'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('Ping 延迟测试')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('测试该端口的连接延迟')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -368,26 +385,28 @@ export struct ScanPanel {
       Row({ space: 12 }) {
         SymbolGlyph($r('sys.symbol.text_clipboard'))
           .fontSize(20)
-          .fontColor([$r('app.color.primary_color')])
+          .fontColor([appColor('primary_color')])
         Column({ space: 2 }) {
           Text('复制 IP 与端口')
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
           Text('复制「主机:端口」到剪贴板')
             .fontSize(11)
-            .fontColor($r('app.color.text_secondary_color'))
+            .fontColor(appColor('text_secondary_color'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(12)
-          .fontColor([$r('app.color.text_secondary_color')])
+          .fontColor([appColor('text_secondary_color')])
       }
       .width('100%')
-      .height(60)
-      .borderRadius(12)
-      .backgroundColor($r('app.color.input_bg_color'))
+      .height(62)
+      .borderRadius(16)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
       .padding({ left: 14, right: 14 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
@@ -397,7 +416,7 @@ export struct ScanPanel {
       })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, bottom: 24 })
+    .padding({ left: 16, right: 16, top: 24, bottom: 30 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -416,10 +435,10 @@ export struct ScanPanel {
               .width('100%')
               .height(48)
               .fontSize(15)
-              .fontColor(this.scanHostError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-              .placeholderColor($r('app.color.text_secondary_color'))
-              .caretColor($r('app.color.primary_color'))
-              .backgroundColor($r('app.color.input_bg_color'))
+              .fontColor(this.scanHostError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+              .placeholderColor(appColor('text_secondary_color'))
+              .caretColor(appColor('primary_color'))
+              .backgroundColor(appColor('input_bg_color'))
               .borderRadius(12)
               .padding({ left: 14, right: 14 })
               .margin({ top: 6 })
@@ -437,7 +456,7 @@ export struct ScanPanel {
             if (this.scanMode === 0) {
               Text('扫描 FTP、SSH、Telnet、HTTP、HTTPS、MySQL 等常用端口')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .margin({ top: 10 })
             } else {
@@ -446,10 +465,10 @@ export struct ScanPanel {
                   .width('100%')
                   .height(48)
                   .fontSize(15)
-                  .fontColor(this.scanPortRangeError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                  .placeholderColor($r('app.color.text_secondary_color'))
-                  .caretColor($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .fontColor(this.scanPortRangeError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                  .placeholderColor(appColor('text_secondary_color'))
+                  .caretColor(appColor('primary_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .borderRadius(12)
                   .padding({ left: 14, right: 14 })
                   .margin({ top: 6 })
@@ -460,10 +479,10 @@ export struct ScanPanel {
                   .width('100%')
                   .height(48)
                   .fontSize(15)
-                  .fontColor(this.scanPortRangeError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                  .placeholderColor($r('app.color.text_secondary_color'))
-                  .caretColor($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .fontColor(this.scanPortRangeError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                  .placeholderColor(appColor('text_secondary_color'))
+                  .caretColor(appColor('primary_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .borderRadius(12)
                   .padding({ left: 14, right: 14 })
                   .margin({ top: 6 })
@@ -476,7 +495,7 @@ export struct ScanPanel {
               InputError({ errorText: this.scanPortRangeError })
               Text('单次最多扫描 1024 个端口')
                 .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .margin({ top: 10 })
             }
@@ -491,9 +510,9 @@ export struct ScanPanel {
                 angle: 135,
                 colors: this.scanRunning
                   ? [['#47536B', 0], ['#252C3B', 1]]
-                  : [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]]
+                  : [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]]
               })
-              .shadow({ radius: 12, color: $r('app.color.button_shadow_color'), offsetY: 6 })
+              .shadow({ radius: 12, color: appColor('button_shadow_color'), offsetY: 6 })
               .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
               .margin({ top: 14 })
               .onClick(() => {
@@ -505,9 +524,9 @@ export struct ScanPanel {
           .width('100%')
           .padding(12)
           .borderRadius(16)
-          .backgroundColor($r('app.color.card_bg_color'))
-          .border({ width: 1, color: $r('app.color.card_border_color') })
-          .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+          .backgroundColor(appColor('card_bg_color'))
+          .border({ width: 1, color: appColor('card_border_color') })
+          .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
           .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
         }
       }

@@ -21,7 +21,7 @@ import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 
 /** 移植自 HarmonyOS CalcButtonArea.ets（计算按钮） */
 @Composable
-fun CalcButtonArea(onCalcClick: () -> Unit) {
+fun CalcButtonArea(buttonText: String = "计算", onCalcClick: () -> Unit) {
     val c = LocalAppColors.current
     Box(
         modifier = Modifier
@@ -34,7 +34,7 @@ fun CalcButtonArea(onCalcClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "计算",
+            text = buttonText,
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             color = Color.White

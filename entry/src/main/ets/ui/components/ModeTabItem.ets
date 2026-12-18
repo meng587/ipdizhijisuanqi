@@ -1,3 +1,4 @@
+import { appColor } from '../../theme/ThemeManager';
 @Component
 export struct ModeTabItem {
   @Prop itemLabel: string = '';
@@ -12,7 +13,7 @@ export struct ModeTabItem {
           .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
       }
-      .width(78)
+      .width(80)
       .height(40)
       .justifyContent(FlexAlign.Center)
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
@@ -24,9 +25,9 @@ export struct ModeTabItem {
         Text(this.itemLabel)
           .fontSize(13)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.text_secondary_color'))
+          .fontColor(appColor('text_secondary_color'))
       }
-      .width(78)
+      .width(80)
       .height(40)
       .justifyContent(FlexAlign.Center)
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })

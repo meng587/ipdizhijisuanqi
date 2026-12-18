@@ -124,3 +124,22 @@ export ANDROID_HOME=~/Library/Android/sdk
 # 若 wrapper 下载失败，可直接用本地 Gradle：
 ~/Library/Android/gradle-8.10.2/bin/gradle assembleDebug
 ```
+
+## 模型层向量回归
+
+两端模型层共用 `spec/model-vectors/vectors.json`（含 IPv4/IPv6 解析、等长/VLSM 划分、输入清洗校验、进制转换）。
+
+```bash
+# 安卓：JUnit 单测（ModelVectorsTest 直接读取 vectors.json）
+cd android && ./gradlew :app:testDebugUnitTest
+
+# 鸿蒙：本地单元测试（vectors.json → entry/src/test/ModelVectorsData.ets）
+node spec/model-vectors/gen-ets-vectors.mjs          # 仅在修改 vectors.json 后执行
+/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw \
+  --mode module -p module=entry@default -p product=default -p isLocalTest=true test --no-daemon
+
+# 快速校验（不改仓库、无需 IDE，直接跑鸿蒙模型层源码）
+node spec/model-vectors/check-arkts-models.mjs
+```
+
+修改模型行为时先改 `vectors.json`，再同步两端实现并重新生成鸿蒙数据文件。

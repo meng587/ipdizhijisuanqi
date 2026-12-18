@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +36,8 @@ import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 fun PanelScaffold(
     title: String,
     onBack: () -> Unit,
+    trailingText: String = "",
+    onTrailing: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = LocalAppColors.current
@@ -73,8 +76,26 @@ fun PanelScaffold(
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = c.textPrimary,
-                modifier = Modifier.padding(start = 12.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
             )
+            if (trailingText.isNotEmpty()) {
+                Text(
+                    text = trailingText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(c.primarySoft)
+                        .clickable {
+                            Haptics.tick(view)
+                            onTrailing()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
         }
         Column(
             modifier = Modifier

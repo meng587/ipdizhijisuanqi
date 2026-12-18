@@ -1,6 +1,8 @@
+import { appColor } from '../theme/ThemeManager';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
 import { CalcButtonArea } from '../ui/components/CalcButtonArea';
+import { EffectSlider } from '../ui/components/EffectSlider';
 import { ErrorRowArea } from '../ui/components/ErrorRowArea';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
 import { PanelServices } from '../ui/PanelServices';
@@ -221,100 +223,141 @@ export struct SplitPanel {
     Text(chipLabel)
       .fontSize(13)
       .fontWeight(this.splitMode === chipMode ? FontWeight.Bold : FontWeight.Medium)
-      .fontColor(this.splitMode === chipMode ? Color.White : $r('app.color.text_secondary_color'))
+      .fontColor(this.splitMode === chipMode ? appColor('primary_color') : appColor('text_secondary_color'))
       .layoutWeight(1)
-      .height(36)
+      .height(34)
       .textAlign(TextAlign.Center)
-      .borderRadius(10)
-      .backgroundColor(this.splitMode === chipMode
-        ? $r('app.color.primary_color')
-        : $r('app.color.input_bg_color'))
+      .borderRadius(17)
+      .backgroundColor(this.splitMode === chipMode ? appColor('card_bg_color') : '#00000000')
+      .shadow(this.splitMode === chipMode
+        ? { radius: 6, color: appColor('card_border_color'), offsetY: 1 }
+        : { radius: 0, color: '#00000000', offsetY: 0 })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
       .onClick(() => {
         this.setSplitMode(chipMode);
       })
   }
 
+  subnetBarColor(index: number): string {
+    const palette: string[] = ['#3D6BFF', '#7C5CFF', '#0EA5A5', '#F59E0B', '#EF4444'];
+    return palette[index % palette.length];
+  }
+
+  subnetTagBg(index: number): string {
+    const palette: string[] = ['#143D6BFF', '#147C5CFF', '#140EA5A5', '#14F59E0B', '#14EF4444'];
+    return palette[index % palette.length];
+  }
+
+  subnetIsSpecial(tag: string): number {
+    if (tag.indexOf('/31') === 0) {
+      return 3;
+    }
+    if (tag.indexOf('/32') === 0) {
+      return 4;
+    }
+    return -1;
+  }
+
+  subnetTag(subnet: SplitSubnetInfo): string {
+    if (subnet.hostsNeeded > 0) {
+      return `供 ${subnet.hostsNeeded} 台`;
+    }
+    if (subnet.cidrText.endsWith('/32')) {
+      return '/32 单主机';
+    }
+    if (subnet.cidrText.endsWith('/31')) {
+      return '/31 点对点';
+    }
+    return `可用 ${subnet.usableCount} 台`;
+  }
+
   @Builder
   SplitResultArea() {
     if (this.splitSubnets.length > 0) {
       Column() {
+        Row() {
+          Text('划分结果')
+            .fontSize(15)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(appColor('text_primary_color'))
+          Blank()
+          Text(`${this.splitSubnets.length} 个子网`)
+            .fontSize(11)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(appColor('primary_color'))
+            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .borderRadius(9)
+            .backgroundColor(appColor('primary_soft_color'))
+        }
+        .width('100%')
+        .margin({ bottom: 6 })
+
         Text(this.splitSummary)
-          .fontSize(12)
-          .fontColor($r('app.color.text_secondary_color'))
+          .fontSize(11)
+          .fontColor(appColor('text_secondary_color'))
           .width('100%')
-          .lineHeight(18)
-        ForEach(this.splitSubnets.slice(0, this.splitRenderLimit), (subnet: SplitSubnetInfo) => {
-          Column() {
-            Row() {
-              Text(`子网 ${subnet.subnetIndex}`)
-                .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
-              if (subnet.hostsNeeded > 0) {
-                Text(`需求 ${subnet.hostsNeeded} 台`)
-                  .fontSize(11)
-                  .fontColor($r('app.color.text_secondary_color'))
-                  .margin({ left: 8 })
-                  .padding({ left: 8, right: 8 })
-                  .height(18)
-                  .borderRadius(9)
-                  .backgroundColor($r('app.color.input_bg_color'))
-              }
-              Blank()
+          .lineHeight(17)
+
+        ForEach(this.splitSubnets.slice(0, this.splitRenderLimit), (subnet: SplitSubnetInfo, index: number) => {
+          Row() {
+            Row()
+              .width(4)
+              .height(36)
+              .borderRadius(2)
+              .backgroundColor(this.subnetBarColor(index))
+            Column() {
               Text(subnet.cidrText)
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.primary_color'))
+                .fontColor(appColor('text_primary_color'))
                 .fontFamily('monospace')
-            }
-            .width('100%')
-            Row() {
-              Text('掩码')
-                .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
-              Text(subnet.maskText)
-                .fontSize(12)
-                .fontColor($r('app.color.text_primary_color'))
-                .fontFamily('monospace')
-                .margin({ left: 8 })
-              Blank()
-              Text(`可用 ${subnet.usableCount}`)
-                .fontSize(11)
-                .fontColor($r('app.color.text_secondary_color'))
-            }
-            .width('100%')
-            .margin({ top: 6 })
-            Row() {
               Text(subnet.rangeText)
-                .fontSize(12)
-                .fontColor($r('app.color.text_primary_color'))
+                .fontSize(11)
+                .fontColor(appColor('text_secondary_color'))
                 .fontFamily('monospace')
-                .layoutWeight(1)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .margin({ top: 3 })
             }
-            .width('100%')
-            .margin({ top: 4 })
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+            .margin({ left: 10 })
+
+            Text(this.subnetTag(subnet))
+              .fontSize(11)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.subnetIsSpecial(this.subnetTag(subnet)) >= 0
+                ? this.subnetBarColor(this.subnetIsSpecial(this.subnetTag(subnet)))
+                : this.subnetBarColor(index))
+              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+              .borderRadius(8)
+              .backgroundColor(this.subnetIsSpecial(this.subnetTag(subnet)) >= 0
+                ? this.subnetTagBg(this.subnetIsSpecial(this.subnetTag(subnet)))
+                : this.subnetTagBg(index))
+              .margin({ left: 8 })
           }
           .width('100%')
-          .padding({ top: 12, bottom: 12, left: 12, right: 12 })
-          .borderRadius(12)
-          .backgroundColor($r('app.color.input_bg_color'))
-          .margin({ top: 8 })
+          .padding({ top: 10, bottom: 10, left: 10, right: 10 })
+          .borderRadius(14)
+          .backgroundColor(appColor('card_bg_color'))
+          .border({ width: 1, color: appColor('card_border_color') })
+          .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
+          .margin({ top: 7 })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
           .onClick((event: ClickEvent) => {
             this.copyRowValue(`split_${subnet.subnetIndex}`, subnet.cidrText, event.windowX, event.windowY);
           })
-        }, (subnet: SplitSubnetInfo) => `${subnet.subnetIndex}_${subnet.cidrText}_${subnet.hostsNeeded}`)
+        }, (subnet: SplitSubnetInfo, index: number) => `${subnet.subnetIndex}_${subnet.cidrText}_${subnet.hostsNeeded}_${index}`)
+
         if (this.splitRenderLimit < this.splitSubnets.length) {
           Text(`显示更多（剩余 ${this.splitSubnets.length - this.splitRenderLimit} 个）`)
             .fontSize(13)
-            .fontColor($r('app.color.primary_color'))
+            .fontColor(appColor('primary_color'))
             .width('100%')
             .height(40)
             .textAlign(TextAlign.Center)
             .borderRadius(12)
-            .backgroundColor($r('app.color.input_bg_color'))
+            .backgroundColor(appColor('input_bg_color'))
             .margin({ top: 8 })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
             .onClick(() => {
@@ -324,18 +367,13 @@ export struct SplitPanel {
         }
         Text('点击子网卡可复制 CIDR')
           .fontSize(11)
-          .fontColor($r('app.color.text_secondary_color'))
+          .fontColor(appColor('text_secondary_color'))
           .width('100%')
           .textAlign(TextAlign.Center)
           .margin({ top: 10 })
       }
       .width('100%')
-      .padding(12)
-      .borderRadius(16)
-      .backgroundColor($r('app.color.card_bg_color'))
-      .border({ width: 1, color: $r('app.color.card_border_color') })
-      .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
-      .margin({ top: 12 })
+      .margin({ top: 14 })
       .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 20 })).animation({ duration: 320, curve: Curve.FastOutSlowIn }))
     }
   }
@@ -345,21 +383,42 @@ export struct SplitPanel {
       Stack() {
         PanelScaffold({
           scaffoldTitle: '子网划分',
+          trailingText: '复制结果',
           onBack: (): void => {
             this.services.closeFuncPage();
+          },
+          onTrailing: (): void => {
+            if (this.splitSubnets.length > 0) {
+              let lines: string = '';
+              for (let i: number = 0; i < this.splitSubnets.length; i++) {
+                const item: SplitSubnetInfo = this.splitSubnets[i];
+                lines += `${item.cidrText}  ${item.rangeText}${i < this.splitSubnets.length - 1 ? '\n' : ''}`;
+              }
+              this.copyRowValue('split_all', lines, -1, -1);
+            }
           }
         }) {
           Column() {
+            Row() {
+              this.SplitModeChip('等长划分', 0)
+              this.SplitModeChip('按主机数', 1)
+            }
+            .width('100%')
+            .padding(3)
+            .borderRadius(20)
+            .backgroundColor(appColor('input_bg_color'))
+            .margin({ top: 4, bottom: 12 })
+
             Column() {
               SectionLabel({ labelText: '网络地址' })
               TextInput({ placeholder: '例如 192.168.1.0', text: this.splitNetText })
                 .width('100%')
                 .height(48)
                 .fontSize(15)
-                .fontColor(this.splitNetError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .fontColor(this.splitNetError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(appColor('input_bg_color'))
                 .borderRadius(12)
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
@@ -372,10 +431,10 @@ export struct SplitPanel {
                 .width('100%')
                 .height(48)
                 .fontSize(15)
-                .fontColor(this.splitOrigMaskError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .fontColor(this.splitOrigMaskError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(appColor('input_bg_color'))
                 .borderRadius(12)
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
@@ -383,23 +442,16 @@ export struct SplitPanel {
                   this.handleSplitOrigMaskChange(text);
                 })
               InputError({ errorText: this.splitOrigMaskError })
-              SectionLabel({ labelText: '划分方式' })
-              Row({ space: 8 }) {
-                this.SplitModeChip('等长划分', 0)
-                this.SplitModeChip('按主机数', 1)
-              }
-              .width('100%')
-              .margin({ top: 6 })
               if (this.splitMode === 0) {
                 SectionLabel({ labelText: '新前缀长度（需大于原前缀）' })
                 TextInput({ placeholder: '例如 26', text: this.splitNewPrefixText })
                   .width('100%')
                   .height(48)
                   .fontSize(15)
-                  .fontColor(this.splitNewPrefixError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                  .placeholderColor($r('app.color.text_secondary_color'))
-                  .caretColor($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .fontColor(this.splitNewPrefixError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                  .placeholderColor(appColor('text_secondary_color'))
+                  .caretColor(appColor('primary_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .borderRadius(12)
                   .padding({ left: 14, right: 14 })
                   .margin({ top: 6 })
@@ -410,11 +462,11 @@ export struct SplitPanel {
                 Row() {
                   Text('拖动滑块快速调整')
                     .fontSize(12)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                   Text(this.splitPreviewText)
                     .fontSize(14)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor($r('app.color.primary_color'))
+                    .fontColor(appColor('primary_color'))
                     .layoutWeight(1)
                     .textAlign(TextAlign.End)
                     .maxLines(1)
@@ -422,16 +474,16 @@ export struct SplitPanel {
                 }
                 .width('100%')
                 .margin({ top: 12 })
-                Slider({ value: this.splitNewPrefixSlider, min: this.splitSliderMin, max: 32, step: 1, style: SliderStyle.InSet })
-                  .width('100%')
-                  .blockColor($r('app.color.primary_color'))
-                  .selectedColor($r('app.color.primary_color'))
-                  .trackColor($r('app.color.slider_track_color'))
-                  .showSteps(true)
-                  .showTips(true, `/${this.splitNewPrefixSlider}`)
-                  .trackThickness(8)
-                  .margin({ top: 2 })
-                  .onChange((value: number, mode: SliderChangeMode) => {
+                EffectSlider({
+                  value: this.splitNewPrefixSlider,
+                  min: this.splitSliderMin,
+                  max: 32,
+                  step: 1,
+                  trackThickness: 8,
+                  showSteps: true,
+                  tipText: `/${this.splitNewPrefixSlider}`,
+                  topMargin: 2,
+                  onValueChange: (value: number, mode: SliderChangeMode): void => {
                     if (value !== this.splitNewPrefixSlider) {
                       this.tickHaptic();
                     }
@@ -439,17 +491,18 @@ export struct SplitPanel {
                     this.splitNewPrefixText = value.toString();
                     this.updateSplitPreview();
                     this.calculateSplit();
-                  })
+                  }
+                })
               } else {
                 SectionLabel({ labelText: '各子网主机数（逗号分隔，最多 16 组）' })
                 TextInput({ placeholder: '例如 100, 50, 20', text: this.splitHostsText })
                   .width('100%')
                   .height(48)
                   .fontSize(15)
-                  .fontColor(this.splitHostsError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                  .placeholderColor($r('app.color.text_secondary_color'))
-                  .caretColor($r('app.color.primary_color'))
-                  .backgroundColor($r('app.color.input_bg_color'))
+                  .fontColor(this.splitHostsError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                  .placeholderColor(appColor('text_secondary_color'))
+                  .caretColor(appColor('primary_color'))
+                  .backgroundColor(appColor('input_bg_color'))
                   .borderRadius(12)
                   .padding({ left: 14, right: 14 })
                   .margin({ top: 6 })
@@ -459,7 +512,7 @@ export struct SplitPanel {
                 InputError({ errorText: this.splitHostsError })
                 Text('按需求从大到小自动规划（VLSM），每组取恰好容纳的最小子网')
                   .fontSize(11)
-                  .fontColor($r('app.color.text_secondary_color'))
+                  .fontColor(appColor('text_secondary_color'))
                   .width('100%')
                   .margin({ top: 8 })
               }
@@ -467,13 +520,13 @@ export struct SplitPanel {
             .width('100%')
             .padding(12)
             .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .translate({ x: this.shakeOffset })
             .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
 
-            CalcButtonArea({ onCalcClick: (): void => { this.calculateSplit(); } })
+            CalcButtonArea({ buttonText: '开始划分', onCalcClick: (): void => { this.calculateSplit(); } })
             ErrorRowArea({ errorText: this.errorText })
             this.SplitResultArea()
           }

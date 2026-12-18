@@ -136,6 +136,9 @@ fun getIpCategory(firstByte: Int): String {
 }
 
 fun getIpUsage(bytes: IntArray): String {
+    if (bytes[0] == 0) {
+        return "本网络地址（0.0.0.0/8，RFC 1122）"
+    }
     if (bytes[0] == 10) {
         return "私有地址（RFC 1918）"
     }
@@ -145,11 +148,20 @@ fun getIpUsage(bytes: IntArray): String {
     if (bytes[0] == 192 && bytes[1] == 168) {
         return "私有地址（RFC 1918）"
     }
+    if (bytes[0] == 127) {
+        return "环回地址（127.0.0.0/8）"
+    }
     if (bytes[0] == 169 && bytes[1] == 254) {
         return "链路本地地址（Link-Local）"
     }
     if (bytes[0] == 100 && bytes[1] in 64..127) {
         return "运营商级 NAT 地址（RFC 6598）"
+    }
+    if (bytes[0] in 224..239) {
+        return "组播地址（224.0.0.0/4）"
+    }
+    if (bytes[0] >= 240) {
+        return "保留地址（240.0.0.0/4，含受限广播）"
     }
     return "公网地址"
 }

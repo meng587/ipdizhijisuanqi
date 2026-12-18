@@ -100,7 +100,17 @@ export class UdpTester {
     const udp: socket.UDPSocket = socket.constructUDPSocketInstance();
     this.udp = udp;
     const bindAddress: socket.NetAddress = { address: '0.0.0.0', port: localPort };
-    await udp.bind(bindAddress);
+    try {
+      await udp.bind(bindAddress);
+    } catch (error) {
+      if (this.udp === udp) {
+        this.udp = null;
+      }
+      udp.close().catch((): void => {
+      });
+      const err = error as BusinessError;
+      throw new Error(err.message);
+    }
     const buffer: ArrayBuffer = new ArrayBuffer(payload.length);
     const view: Uint8Array = new Uint8Array(buffer);
     for (let i: number = 0; i < payload.length; i++) {

@@ -53,7 +53,7 @@ import com.zmc.ipsubnetcalculator.ui.Haptics
 import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 import kotlinx.coroutines.launch
 
-/** 主页：四模式分页（IPv4/IPv6/功能/关于）+ 底部悬浮胶囊 Tab 栏，1:1 对应鸿蒙版 Index.ets */
+/** 主页：四模式分页 + 底部悬浮胶囊 Tab 栏 */
 @Composable
 fun HomeScreen(onOpenFunc: (FuncDef) -> Unit) {
     val c = LocalAppColors.current
@@ -82,8 +82,14 @@ fun HomeScreen(onOpenFunc: (FuncDef) -> Unit) {
                 .statusBarsPadding()
         ) { page ->
             when (page) {
-                0 -> IpV4Page(onScrollDelta = { delta -> handleScrollDelta(delta) })
-                1 -> IpV6Page(onScrollDelta = { delta -> handleScrollDelta(delta) })
+                0 -> IpV4Page(
+                    onScrollDelta = { delta -> handleScrollDelta(delta) },
+                    onSwitchMode = { target -> scope.launch { pagerState.animateScrollToPage(target) } }
+                )
+                1 -> IpV6Page(
+                    onScrollDelta = { delta -> handleScrollDelta(delta) },
+                    onSwitchMode = { target -> scope.launch { pagerState.animateScrollToPage(target) } }
+                )
                 2 -> FuncListPage(
                     onOpenFunc = onOpenFunc,
                     onScrollDelta = { delta -> handleScrollDelta(delta) }
@@ -141,12 +147,17 @@ fun HomeScreen(onOpenFunc: (FuncDef) -> Unit) {
     }
 }
 
-/** 底部悬浮胶囊 Tab 栏（对应鸿蒙 Index.ets 底部 TabBar：毛玻璃 + 渐变滑块 + 弹簧动画） */
+/** 底部悬浮胶囊 Tab 栏：毛玻璃 + 渐变滑块 + 弹簧动画 */
 @Composable
 private fun BottomModeTabBar(activeMode: Int, hidden: Boolean, onModeClick: (Int) -> Unit) {
     val c = LocalAppColors.current
+    val slot = when (activeMode) {
+        0, 1 -> 0
+        2 -> 1
+        else -> 2
+    }
     val pillOffset by animateDpAsState(
-        targetValue = 78.dp * activeMode,
+        targetValue = 80.dp * slot,
         animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
         label = "pillOffset"
     )
@@ -167,7 +178,7 @@ private fun BottomModeTabBar(activeMode: Int, hidden: Boolean, onModeClick: (Int
                 alpha = barAlpha
             }
             .shadow(16.dp, RoundedCornerShape(24.dp), ambientColor = c.cardBorder, spotColor = c.cardBorder)
-            .width(320.dp)
+            .width(248.dp)
             .height(48.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(c.frostedTint)
@@ -177,19 +188,17 @@ private fun BottomModeTabBar(activeMode: Int, hidden: Boolean, onModeClick: (Int
         Box(
             modifier = Modifier
                 .offset(x = pillOffset)
-                .width(78.dp)
+                .width(80.dp)
                 .height(40.dp)
                 .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(RoundedCornerShape(20.dp))
-                .background(
-                    Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd))
-                )
+                .background(Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd)))
+                .border(1.dp, c.heroBorder, RoundedCornerShape(20.dp))
         )
         Row {
-            ModeTabItem(itemLabel = "IPv4", itemSelected = activeMode == 0, onItemClick = { onModeClick(0) })
-            ModeTabItem(itemLabel = "IPv6", itemSelected = activeMode == 1, onItemClick = { onModeClick(1) })
-            ModeTabItem(itemLabel = "功能", itemSelected = activeMode == 2, onItemClick = { onModeClick(2) })
-            ModeTabItem(itemLabel = "关于", itemSelected = activeMode == 3, onItemClick = { onModeClick(3) })
+            ModeTabItem(itemLabel = "计算器", itemSelected = activeMode == 0 || activeMode == 1, onItemClick = { onModeClick(0) })
+            ModeTabItem(itemLabel = "工具箱", itemSelected = activeMode == 2, onItemClick = { onModeClick(2) })
+            ModeTabItem(itemLabel = "我的", itemSelected = activeMode == 3, onItemClick = { onModeClick(3) })
         }
     }
 }
@@ -200,7 +209,7 @@ private fun ModeTabItem(itemLabel: String, itemSelected: Boolean, onItemClick: (
     val c = LocalAppColors.current
     Row(
         modifier = Modifier
-            .width(78.dp)
+            .width(80.dp)
             .height(40.dp)
             .clickable { onItemClick() },
         horizontalArrangement = Arrangement.Center,

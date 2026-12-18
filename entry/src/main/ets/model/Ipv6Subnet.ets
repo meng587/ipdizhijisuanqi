@@ -188,7 +188,7 @@ export function getIpv6Type(value: bigint): string {
   if (value === 1n) {
     return '环回地址 (::1)';
   }
-  if ((value >> 96n) === 0xFFFFn) {
+  if ((value >> 32n) === 0xFFFFn) {
     return 'IPv4 映射地址 (::ffff:0:0/96)';
   }
   if ((value >> 96n) === 0x64FF9Bn) {

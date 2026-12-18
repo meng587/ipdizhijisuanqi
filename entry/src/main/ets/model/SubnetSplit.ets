@@ -141,15 +141,13 @@ function parseHostsDemands(hostsText: string): HostsDemand[] | null {
     if (hosts < 1 || hosts > 16777214) {
       return null;
     }
-    const needed: number = hosts + 2;
+    // /31（点对点）与 /32（单主机）无需扣除网络地址和广播地址
+    const needed: number = hosts <= 2 ? hosts : hosts + 2;
     let blockSize: number = 1;
     while (blockSize < needed) {
       blockSize *= 2;
     }
-    let prefix: number = 32 - Math.log2(blockSize);
-    if (prefix > 30) {
-      prefix = 30;
-    }
+    const prefix: number = 32 - Math.log2(blockSize);
     demands.push(new HostsDemand(demands.length + 1, hosts, prefix));
   }
   if (demands.length === 0) {
@@ -190,8 +188,9 @@ export function buildVlsmSubnets(netText: string, origMaskText: string, hostsTex
     cursor = aligned + blockSize;
   }
   let summary: string = `${intToIpText(networkInt)}/${origPrefix} 按主机数需求划分为 ${subnets.length} 个子网（从大到小依次分配）`;
-  if (cursor <= broadcastLimit) {
-    summary += `\n剩余空间：${intToIpText(cursor)} ~ ${intToIpText(broadcastLimit)}`;
+  const lastUsable: number = origPrefix >= 31 ? broadcastLimit : broadcastLimit - 1;
+  if (cursor <= lastUsable) {
+    summary += `\n剩余可用空间：${intToIpText(cursor)} ~ ${intToIpText(lastUsable)}`;
   } else {
     summary += '\n地址空间已全部分配';
   }

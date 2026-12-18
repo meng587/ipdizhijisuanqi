@@ -71,6 +71,14 @@ export class WhoisClient {
       return text;
     } catch (error) {
       const err: BusinessError = error as BusinessError;
+      if (this.current === tcp) {
+        this.current = null;
+      }
+      tcp.off('message');
+      tcp.off('close');
+      tcp.off('error');
+      tcp.close().catch((): void => {
+      });
       throw new Error(err.message);
     }
   }

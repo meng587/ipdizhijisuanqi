@@ -106,15 +106,13 @@ private fun parseHostsDemands(hostsText: String): List<HostsDemand>? {
             return null
         }
         val hosts = hostsLong.toInt()
-        val needed = hosts + 2
+        // /31（点对点）与 /32（单主机）无需扣除网络地址和广播地址
+        val needed = if (hosts <= 2) hosts else hosts + 2
         var blockSize = 1
         while (blockSize < needed) {
             blockSize *= 2
         }
-        var prefix = 32 - log2(blockSize.toDouble()).toInt()
-        if (prefix > 30) {
-            prefix = 30
-        }
+        val prefix = 32 - log2(blockSize.toDouble()).toInt()
         demands.add(HostsDemand(demands.size + 1, hosts, prefix))
     }
     if (demands.isEmpty()) {
@@ -159,8 +157,9 @@ fun buildVlsmSubnets(netText: String, origMaskText: String, hostsText: String): 
         cursor = aligned + blockSize
     }
     var summary = "${intToIpText(networkInt)}/$origPrefix 按主机数需求划分为 ${subnets.size} 个子网（从大到小依次分配）"
-    if (cursor <= broadcastLimit) {
-        summary += "\n剩余空间：${intToIpText(cursor)} ~ ${intToIpText(broadcastLimit)}"
+    val lastUsable = if (origPrefix >= 31) broadcastLimit else broadcastLimit - 1
+    if (cursor <= lastUsable) {
+        summary += "\n剩余可用空间：${intToIpText(cursor)} ~ ${intToIpText(lastUsable)}"
     } else {
         summary += "\n地址空间已全部分配"
     }

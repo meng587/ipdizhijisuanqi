@@ -1,3 +1,4 @@
+import { appColor, applyTheme, currentTheme, THEMES, ThemeColors } from '../theme/ThemeManager';
 import {
   parseIpToBytes,
   ipBytesToInt,
@@ -29,6 +30,7 @@ import { bundleManager } from '@kit.AbilityKit';
 import { ModeTabItem } from '../ui/components/ModeTabItem';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
 import { CalcButtonArea } from '../ui/components/CalcButtonArea';
+import { EffectSlider } from '../ui/components/EffectSlider';
 import { ErrorRowArea } from '../ui/components/ErrorRowArea';
 import { ResultCardArea } from '../ui/components/ResultCardArea';
 import { DetailOverlayArea } from '../ui/components/DetailOverlayArea';
@@ -63,6 +65,7 @@ struct Index {
   @State activeMode: number = 0;
   @State ipV4Text: string = '192.168.1.10';
   @State ipV6Text: string = '2001:db8::1';
+  @State sliderDragging: boolean = false;
   @State v4MaskText: string = '24';
   @State v6PrefixText: string = '64';
   @State v4SliderValue: number = 24;
@@ -76,6 +79,8 @@ struct Index {
   @State tabBarOpacity: number = 1;
   @State shakeOffset: number = 0;
   @State showDetail: boolean = false;
+  @State v4Focused: boolean = false;
+  @State v6Focused: boolean = false;
   @State burstVisible: boolean = false;
   @State burstPointX: number = 0;
   @State burstPointY: number = 0;
@@ -85,6 +90,7 @@ struct Index {
   @Provide('funcPage') funcPage: number = -1;
   panelServices: PanelServices = new PanelServices();
   @State funcCardOrder: number[] = DEFAULT_FUNC_ORDER.slice(0);
+  @State funcSearchText: string = '';
   @State funcLongPressItem: number = -1;
   @State funcDragItem: number = -1;
   @State funcDragOffsetY: number = 0;
@@ -94,10 +100,12 @@ struct Index {
   @State v6IpError: string = '';
   @State v6PrefixError: string = '';
   @StorageLink('card_target_func') @Watch('onCardTargetFuncChange') cardTargetFunc: number = CARD_TARGET_NONE;
+  @StorageProp('theme_id') themeId: string = 'tech_blue';
 
   aboutToAppear(): void {
     this.updateV4Preview(24);
     this.updateV6Preview(64);
+    this.calculateV4();
     FuncOrderStore.loadOrder(getContext(this)).then((order: number[]) => {
       const merged: number[] = [];
       for (let i: number = 0; i < order.length; i++) {
@@ -163,12 +171,12 @@ struct Index {
 
   updateV4Preview(prefix: number): void {
     this.v4SliderValue = prefix;
-    this.v4PreviewText = `/${prefix}  ${intToIpText(prefixToMaskInt(prefix))}`;
+    this.v4PreviewText = `/${prefix}`;
   }
 
   updateV6Preview(prefix: number): void {
     this.v6SliderValue = prefix;
-    this.v6PreviewText = `/${prefix}  共 2^${128 - prefix} 个地址`;
+    this.v6PreviewText = `/${prefix}`;
   }
 
   tickHaptic(): void {
@@ -238,8 +246,11 @@ struct Index {
     this.getUIContext().animateTo({ curve: curves.springMotion(0.35, 0.8) }, () => {
       this.activeMode = targetMode;
     });
-    if (targetMode !== 3) {
-      this.doCalculate();
+    this.showDetail = false;
+    if (targetMode === 0) {
+      this.calculateV4();
+    } else if (targetMode === 1) {
+      this.calculateV6();
     }
   }
 
@@ -290,7 +301,7 @@ struct Index {
   handleIpV4Change(text: string): void {
     const cleaned: string = sanitizeIpV4Text(text);
     if (cleaned === this.ipV4Text) {
-      this.ipV4Text = '';
+      return;
     }
     this.ipV4Text = cleaned;
     this.calculateV4();
@@ -299,7 +310,7 @@ struct Index {
   handleV4MaskChange(text: string): void {
     const cleaned: string = sanitizeIpV4Text(text);
     if (cleaned === this.v4MaskText) {
-      this.v4MaskText = '';
+      return;
     }
     this.v4MaskText = cleaned;
     this.calculateV4();
@@ -308,7 +319,7 @@ struct Index {
   handleIpV6Change(text: string): void {
     const cleaned: string = sanitizeIpV6Text(text);
     if (cleaned === this.ipV6Text) {
-      this.ipV6Text = '';
+      return;
     }
     this.ipV6Text = cleaned;
     this.calculateV6();
@@ -317,7 +328,7 @@ struct Index {
   handleV6PrefixChange(text: string): void {
     const cleaned: string = sanitizeDigitsText(text);
     if (cleaned === this.v6PrefixText) {
-      this.v6PrefixText = '';
+      return;
     }
     this.v6PrefixText = cleaned;
     this.calculateV6();
@@ -662,6 +673,97 @@ struct Index {
     this.resultList = rows;
   }
 
+  chunkFuncPages(pages: number[]): number[][] {
+    const rows: number[][] = [];
+    for (let i: number = 0; i < pages.length; i += 4) {
+      const row: number[] = [];
+      for (let j: number = 0; j < 4; j++) {
+        row.push(i + j < pages.length ? pages[i + j] : -1);
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  filterFuncPages(pages: number[]): number[] {
+    const key: string = this.funcSearchText.trim().toLowerCase();
+    if (key.length === 0) {
+      return pages;
+    }
+    return pages.filter((p: number): boolean => {
+      return this.getFuncCardTitle(p).toLowerCase().indexOf(key) >= 0 ||
+        this.getFuncCardDesc(p).toLowerCase().indexOf(key) >= 0;
+    });
+  }
+
+  @Builder
+  FuncTile(page: number) {
+    if (page < 0) {
+      Blank()
+        .layoutWeight(1)
+    } else {
+      Column() {
+        Column() {
+          SymbolGlyph(this.getFuncCardIcon(page))
+            .fontSize(19)
+            .fontColor([appColor('primary_color')])
+        }
+        .width(38)
+        .height(38)
+        .borderRadius(12)
+        .backgroundColor(appColor('primary_soft_color'))
+        .justifyContent(FlexAlign.Center)
+        Text(this.getFuncCardTitle(page))
+          .fontSize(11.5)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(appColor('text_primary_color'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: 7 })
+      }
+      .layoutWeight(1)
+      .padding({ top: 10, bottom: 10, left: 2, right: 2 })
+      .borderRadius(14)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .onClick(() => {
+        this.openFuncPage(page);
+      })
+    }
+  }
+
+  @Builder
+  FuncGroup(title: string, pages: number[]) {
+    if (pages.length > 0) {
+      Column() {
+        Row() {
+          Text(title)
+            .fontSize(14)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(appColor('text_primary_color'))
+          Blank()
+          Text(`${pages.length} 个工具`)
+            .fontSize(11)
+            .fontColor(appColor('text_secondary_color'))
+        }
+        .width('100%')
+        .margin({ top: 16, bottom: 10 })
+        ForEach(this.chunkFuncPages(pages), (rowPages: number[]) => {
+          Row({ space: 8 }) {
+            ForEach(rowPages, (p: number, i: number) => {
+              this.FuncTile(p)
+            }, (p: number, i: number) => `${title}_${p}_${i}`)
+          }
+          .width('100%')
+          .margin({ bottom: 8 })
+        }, (rowPages: number[]) => `${title}_${rowPages.join('_')}`)
+      }
+      .width('100%')
+    }
+  }
+
   @Builder
   FuncCard(cardTitle: string, cardDesc: string, targetPage: number, iconResource: Resource) {
     Row() {
@@ -697,8 +799,8 @@ struct Index {
     .width('100%')
     .padding(14)
     .borderRadius(16)
-    .linearGradient({ angle: 135, colors: [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]] })
-    .shadow({ radius: 12, color: $r('app.color.button_shadow_color'), offsetY: 4 })
+    .linearGradient({ angle: 135, colors: [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]] })
+    .shadow({ radius: 12, color: appColor('button_shadow_color'), offsetY: 4 })
     .margin({ top: 12 })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
     .onClick(() => {
@@ -821,102 +923,487 @@ struct Index {
     }
   }
 
+  @Builder
+  ThemePickerSection() {
+    Column() {
+      Row() {
+        Text('主题配色')
+          .fontSize(15)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(appColor('text_primary_color'))
+        Blank()
+        Text(currentTheme().name)
+          .fontSize(12)
+          .fontColor(appColor('primary_color'))
+      }
+      .width('100%')
+
+      Text('切换界面配色，立即生效')
+        .fontSize(12)
+        .fontColor(appColor('text_secondary_color'))
+        .width('100%')
+        .margin({ top: 4 })
+
+      Row({ space: 8 }) {
+        ForEach(THEMES, (item: ThemeColors) => {
+          Column() {
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .linearGradient({ angle: 135, colors: [[item.previewStart, 0], [item.previewEnd, 1]] })
+              if (this.themeId === item.id) {
+                SymbolGlyph($r('sys.symbol.checkmark'))
+                  .fontSize(16)
+                  .fontColor(['#FFFFFF'])
+              }
+            }
+            .width(46)
+            .height(46)
+            .borderRadius(23)
+            .border({ width: this.themeId === item.id ? 2 : 0, color: appColor('primary_color') })
+
+            Text(item.name)
+              .fontSize(11)
+              .fontWeight(this.themeId === item.id ? FontWeight.Bold : FontWeight.Regular)
+              .fontColor(this.themeId === item.id ? appColor('primary_color') : appColor('text_secondary_color'))
+              .margin({ top: 6 })
+          }
+          .layoutWeight(1)
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+          .onClick(() => {
+            this.tickHaptic();
+            applyTheme(item.id);
+          })
+        }, (item: ThemeColors) => item.id)
+      }
+      .width('100%')
+      .margin({ top: 14 })
+    }
+    .width('100%')
+    .padding(20)
+    .borderRadius(16)
+    .backgroundColor(appColor('card_bg_color'))
+    .border({ width: 1, color: appColor('card_border_color') })
+    .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
+    .margin({ bottom: 12 })
+  }
+
+  applyV4MaskText(text: string): void {
+    this.tickHaptic();
+    this.v4MaskText = text;
+    this.calculateV4();
+  }
+
+  applyV6Preset(prefix: number): void {
+    this.tickHaptic();
+    this.v6PrefixText = prefix.toString();
+    this.updateV6Preview(prefix);
+    this.calculateV6();
+  }
+
+  toggleDetail(): void {
+    this.tickHaptic();
+    this.getUIContext().animateTo({ curve: curves.springMotion(0.38, 0.85) }, () => {
+      this.showDetail = !this.showDetail;
+    });
+  }
+
+  copyAllResults(): void {
+    if (this.resultList.length === 0) {
+      return;
+    }
+    let lines: string = '';
+    for (let i: number = 0; i < this.resultList.length; i++) {
+      const row: IpSubnetRow = this.resultList[i];
+      lines += `${row.rowLabel}：${row.rowValue}${i < this.resultList.length - 1 ? '\n' : ''}`;
+    }
+    const pasteData: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, lines);
+    pasteboard.getSystemPasteboard().setData(pasteData)
+      .then(() => {
+        this.getUIContext().getPromptAction().showToast({ message: '已复制全部结果', duration: 1200, bottom: '45%' });
+        this.successHaptic();
+        this.copiedRowId = 'all';
+      })
+      .catch((error: BusinessError) => {
+        this.getUIContext().getPromptAction().showToast({ message: '复制失败', duration: 1200, bottom: '45%' });
+      });
+  }
+
+  @Builder
+  HeaderArea() {
+    Column() {
+      Row() {
+        Row() {
+          Text('IP')
+            .fontSize(13)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(appColor('logo_text_color'))
+            .width(32)
+            .height(32)
+            .textAlign(TextAlign.Center)
+            .borderRadius(10)
+            .linearGradient({ angle: 135, colors: [[appColor('logo_start_color'), 0], [appColor('logo_end_color'), 1]] })
+          Text('IP 子网计算器')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(appColor('text_primary_color'))
+            .margin({ left: 10 })
+        }
+        .alignItems(VerticalAlign.Center)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .margin({ bottom: 12 })
+  }
+
+  @Builder
+  MaskChip(label: string, presetPrefix: number, dottedText: string) {
+    Text(label)
+      .fontSize(12)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(appColor('text_secondary_color'))
+      .fontFamily('monospace')
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+      .borderRadius(19)
+      .backgroundColor(appColor('input_bg_color'))
+      .margin({ right: 8 })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+      .onClick(() => {
+        if (dottedText.length > 0) {
+          this.applyV4MaskText(dottedText);
+        } else if (presetPrefix >= 0) {
+          this.tickHaptic();
+          this.v4MaskText = presetPrefix.toString();
+          this.updateV4Preview(presetPrefix);
+          this.calculateV4();
+        } else {
+          this.applyV6Preset(-presetPrefix - 1);
+        }
+      })
+  }
+
+  @Builder
+  ActionRow() {
+    Row({ space: 10 }) {
+      Row({ space: 8 }) {
+        SymbolGlyph($r('sys.symbol.text_clipboard'))
+          .fontSize(17)
+          .fontColor([appColor('on_primary_color')])
+        Text('复制全部结果')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(appColor('on_primary_color'))
+      }
+      .layoutWeight(1)
+      .height(46)
+      .justifyContent(FlexAlign.Center)
+      .borderRadius(14)
+      .backgroundColor(appColor('primary_color'))
+      .shadow({ radius: 12, color: appColor('button_shadow_color'), offsetY: 6 })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+      .onClick(() => {
+        this.copyAllResults();
+      })
+
+      Row() {
+        SymbolGlyph($r('sys.symbol.chevron_down'))
+          .fontSize(18)
+          .fontColor([appColor('primary_color')])
+          .rotate({ angle: this.showDetail ? 180 : 0 })
+      }
+      .width(46)
+      .height(46)
+      .borderRadius(14)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+      .onClick(() => {
+        this.toggleDetail();
+      })
+    }
+    .width('100%')
+    .margin({ top: 14 })
+  }
+
+  @Builder
+  DetailRow(row: IpSubnetRow) {
+    Column() {
+      Divider()
+        .color(appColor('divider_color'))
+      Row() {
+        Column() {
+          Text(row.rowLabel)
+            .fontSize(11.5)
+            .fontColor(appColor('text_secondary_color'))
+            .width('100%')
+            .margin({ top: 10 })
+          Text(row.rowValue)
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(appColor('text_primary_color'))
+            .fontFamily('monospace')
+            .maxLines(2)
+            .width('100%')
+            .margin({ top: 2 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+        SymbolGlyph($r('sys.symbol.text_clipboard'))
+          .fontSize(15)
+          .fontColor([this.copiedRowId === row.rowId ? appColor('primary_color') : appColor('text_secondary_color')])
+          .margin({ left: 8, top: 14 })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Top)
+      .padding({ bottom: 10 })
+      .onClick((event: ClickEvent) => {
+        this.copyRowValue(row.rowId, row.rowValue, event.windowX, event.windowY);
+      })
+    }
+    .width('100%')
+  }
+
+  @Builder
+  DetailInlineCard() {
+    if (this.showDetail && this.resultList.length > 1) {
+      Column() {
+        Row() {
+          Text('完整参数明细')
+            .fontSize(14)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(appColor('text_primary_color'))
+          Blank()
+          Text('收起')
+            .fontSize(12)
+            .fontColor(appColor('primary_color'))
+            .padding({ left: 10, top: 2, bottom: 6 })
+            .onClick(() => {
+              this.toggleDetail();
+            })
+        }
+        .width('100%')
+        .padding({ bottom: 2 })
+        ForEach(this.resultList.slice(1), (row: IpSubnetRow) => {
+          this.DetailRow(row)
+        }, (row: IpSubnetRow) => `${row.rowId}_${row.rowValue}`)
+      }
+      .width('100%')
+      .padding({ left: 15, right: 15, top: 12, bottom: 6 })
+      .borderRadius(20)
+      .backgroundColor(appColor('card_bg_color'))
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
+      .margin({ top: 12 })
+      .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 10 })))
+    }
+  }
+
+  @Builder
+  DockItem(label: string, icon: Resource, slot: number, action: () => void) {
+    Column({ space: 3 }) {
+      SymbolGlyph(icon)
+        .fontSize(22)
+        .fontColor([this.navSlot() === slot ? appColor('primary_color') : appColor('text_secondary_color')])
+      Text(label)
+        .fontSize(11)
+        .fontWeight(this.navSlot() === slot ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor(this.navSlot() === slot ? appColor('primary_color') : appColor('text_secondary_color'))
+    }
+    .layoutWeight(1)
+    .height(54)
+    .justifyContent(FlexAlign.Center)
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+    .onClick(() => {
+      action();
+    })
+  }
+
+  navSlot(): number {
+    if (this.activeMode === 0 || this.activeMode === 1) {
+      return 0;
+    }
+    if (this.activeMode === 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  @Builder
+  CalcModeSwitch(active: number) {
+    Row() {
+      Text('IPv4')
+        .fontSize(13)
+        .fontWeight(active === 0 ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor(active === 0 ? appColor('primary_color') : appColor('text_secondary_color'))
+        .textAlign(TextAlign.Center)
+        .layoutWeight(1)
+        .height(34)
+        .borderRadius(17)
+        .backgroundColor(active === 0 ? appColor('card_bg_color') : '#00000000')
+        .shadow(active === 0 ? { radius: 6, color: appColor('card_border_color'), offsetY: 1 } : { radius: 0, color: '#00000000', offsetY: 0 })
+        .onClick(() => {
+          if (active !== 0) {
+            this.switchMode(0);
+          }
+        })
+      Text('IPv6')
+        .fontSize(13)
+        .fontWeight(active === 1 ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor(active === 1 ? appColor('primary_color') : appColor('text_secondary_color'))
+        .textAlign(TextAlign.Center)
+        .layoutWeight(1)
+        .height(34)
+        .borderRadius(17)
+        .backgroundColor(active === 1 ? appColor('card_bg_color') : '#00000000')
+        .shadow(active === 1 ? { radius: 6, color: appColor('card_border_color'), offsetY: 1 } : { radius: 0, color: '#00000000', offsetY: 0 })
+        .onClick(() => {
+          if (active !== 1) {
+            this.switchMode(1);
+          }
+        })
+    }
+    .width('100%')
+    .padding(3)
+    .borderRadius(20)
+    .backgroundColor(appColor('input_bg_color'))
+    .margin({ top: 14, bottom: 16 })
+  }
+
   build() {
-    Stack({ alignContent: Alignment.Bottom }) {
+    Stack() {
+      ForEach([this.themeId], (themeKey: string) => {
+        Stack({ alignContent: Alignment.Bottom }) {
       Swiper() {
         Scroll() {
           Column() {
+            this.HeaderArea()
+            this.CalcModeSwitch(0)
+            ResultCardArea({
+              resultRows: this.resultList,
+              heroVisible: true,
+              heroOnly: true,
+              modeLabel: 'IPv4',
+              copiedRowId: this.copiedRowId,
+              copyBounceTrigger: this.copyBounceTrigger,
+              onOpenDetail: () => { this.toggleDetail(); },
+              onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
+            })
             Column() {
-              SectionLabel({ labelText: 'IP 地址' })
+              Text('IP 地址')
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(appColor('text_secondary_color'))
+                .width('100%')
               TextInput({ placeholder: '例如 192.168.1.10', text: this.ipV4Text })
                 .width('100%')
-                .height(48)
-                .fontSize(15)
-                .fontColor(this.v4IpError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .height(46)
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontFamily('monospace')
+                .fontColor(this.v4IpError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(this.v4Focused ? appColor('card_bg_color') : appColor('input_bg_color'))
                 .borderRadius(12)
+                .border({ width: this.v4Focused ? 2 : 1, color: this.v4Focused ? appColor('primary_color') : appColor('card_border_color') })
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
+                .onFocus(() => {
+                  this.v4Focused = true;
+                })
+                .onBlur(() => {
+                  this.v4Focused = false;
+                })
                 .onChange((text: string) => {
                   this.handleIpV4Change(text);
                 })
               InputError({ errorText: this.v4IpError })
-              SectionLabel({ labelText: '子网掩码（0-32 或点分十进制）' })
-              TextInput({ placeholder: '例如 24 或 255.255.255.0', text: this.v4MaskText })
-                .width('100%')
-                .height(48)
-                .fontSize(15)
-                .fontColor(this.v4MaskError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
-                .borderRadius(12)
-                .padding({ left: 14, right: 14 })
-                .margin({ top: 6 })
-                .onChange((text: string) => {
-                  this.handleV4MaskChange(text);
-                })
-              InputError({ errorText: this.v4MaskError })
+
               Row() {
-                Text('拖动滑块快速调整')
+                Text('子网掩码')
                   .fontSize(12)
-                  .fontColor($r('app.color.text_secondary_color'))
-                Text(this.v4PreviewText)
-                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text(`/${this.v4SliderValue}`)
+                  .fontSize(20)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.primary_color'))
-                  .layoutWeight(1)
-                  .textAlign(TextAlign.End)
+                  .fontColor(appColor('primary_color'))
+                  .fontFamily('monospace')
               }
               .width('100%')
               .margin({ top: 12 })
-              Slider({ value: this.v4SliderValue, min: 0, max: 32, step: 1, style: SliderStyle.InSet })
-                .width('100%')
-                .blockColor($r('app.color.primary_color'))
-                .selectedColor($r('app.color.primary_color'))
-                .trackColor($r('app.color.slider_track_color'))
-                .showSteps(true)
-                .showTips(true, `/${this.v4SliderValue}`)
-                .trackThickness(8)
-                .margin({ top: 2 })
-                .onChange((value: number, mode: SliderChangeMode) => {
+
+              EffectSlider({
+                value: this.v4SliderValue,
+                min: 0,
+                max: 32,
+                step: 1,
+                trackThickness: 4,
+                showSteps: false,
+                tipText: `/${this.v4SliderValue}`,
+                topMargin: 6,
+                onDragChange: (dragging: boolean): void => { this.sliderDragging = dragging; },
+                onValueChange: (value: number, mode: SliderChangeMode): void => {
                   if (value !== this.v4SliderValue) {
                     this.tickHaptic();
                   }
                   this.v4MaskText = value.toString();
                   this.updateV4Preview(value);
                   this.calculateV4();
-                })
+                }
+              })
+              Row() {
+                Text('0').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('8').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('16').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('24').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('32').fontSize(10).fontColor(appColor('text_secondary_color'))
+              }
+              .width('100%')
+              .padding({ left: 4, right: 4, top: 4 })
+              InputError({ errorText: this.v4MaskError })
+
+              Row() {
+                this.MaskChip('/16', 16, '')
+                this.MaskChip('/24', 24, '')
+                this.MaskChip('/30', 30, '')
+                this.MaskChip('255.255.255.0', -1, '255.255.255.0')
+              }
+              .width('100%')
+              .margin({ top: 10 })
             }
             .width('100%')
-            .padding(12)
-            .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .padding(14)
+            .borderRadius(20)
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .translate({ x: this.shakeOffset })
+            .margin({ top: 14 })
 
-            CalcButtonArea({ onCalcClick: () => { this.doCalculate(); } })
             ErrorRowArea({ errorText: this.errorText })
-            ResultCardArea({
-              resultRows: this.resultList,
-              heroVisible: this.activeMode === 0 && !this.showDetail,
-              copiedRowId: this.copiedRowId,
-              copyBounceTrigger: this.copyBounceTrigger,
-              onOpenDetail: () => { this.openDetail(); },
-              onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
-            })
+            this.ActionRow()
+            this.DetailInlineCard()
           }
           .width('100%')
-          .padding({ left: 16, right: 16, top: 48, bottom: 88 })
+          .padding({ left: 16, right: 16, top: 44, bottom: 104 })
         }
         .width('100%')
         .height('100%')
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.None)
         .align(Alignment.Top)
+        .enableScrollInteraction(!this.sliderDragging)
         .onScroll((xOffset: number, yOffset: number) => {
           this.handleScrollOffset(yOffset);
         })
@@ -928,97 +1415,129 @@ struct Index {
 
         Scroll() {
           Column() {
+            this.HeaderArea()
+            this.CalcModeSwitch(1)
+            ResultCardArea({
+              resultRows: this.resultList,
+              heroVisible: true,
+              heroOnly: true,
+              modeLabel: 'IPv6',
+              copiedRowId: this.copiedRowId,
+              copyBounceTrigger: this.copyBounceTrigger,
+              onOpenDetail: () => { this.toggleDetail(); },
+              onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
+            })
             Column() {
-              SectionLabel({ labelText: 'IPv6 地址' })
+              Text('IPv6 地址')
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(appColor('text_secondary_color'))
+                .width('100%')
               TextInput({ placeholder: '例如 2001:db8::1', text: this.ipV6Text })
                 .width('100%')
-                .height(48)
+                .height(46)
                 .fontSize(15)
-                .fontColor(this.v6IpError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
+                .fontWeight(FontWeight.Medium)
+                .fontFamily('monospace')
+                .fontColor(this.v6IpError.length > 0 ? appColor('error_text_color') : appColor('text_primary_color'))
+                .placeholderColor(appColor('text_secondary_color'))
+                .caretColor(appColor('primary_color'))
+                .backgroundColor(this.v6Focused ? appColor('card_bg_color') : appColor('input_bg_color'))
                 .borderRadius(12)
+                .border({ width: this.v6Focused ? 2 : 1, color: this.v6Focused ? appColor('primary_color') : appColor('card_border_color') })
                 .padding({ left: 14, right: 14 })
                 .margin({ top: 6 })
+                .onFocus(() => {
+                  this.v6Focused = true;
+                })
+                .onBlur(() => {
+                  this.v6Focused = false;
+                })
                 .onChange((text: string) => {
                   this.handleIpV6Change(text);
                 })
               InputError({ errorText: this.v6IpError })
-              SectionLabel({ labelText: '前缀长度（0-128）' })
-              TextInput({ placeholder: '例如 64', text: this.v6PrefixText })
-                .width('100%')
-                .height(48)
-                .fontSize(15)
-                .fontColor(this.v6PrefixError.length > 0 ? $r('app.color.error_text_color') : $r('app.color.text_primary_color'))
-                .placeholderColor($r('app.color.text_secondary_color'))
-                .caretColor($r('app.color.primary_color'))
-                .backgroundColor($r('app.color.input_bg_color'))
-                .borderRadius(12)
-                .padding({ left: 14, right: 14 })
-                .margin({ top: 6 })
-                .onChange((text: string) => {
-                  this.handleV6PrefixChange(text);
-                })
-              InputError({ errorText: this.v6PrefixError })
+
               Row() {
-                Text('拖动滑块快速调整')
+                Text('前缀长度')
                   .fontSize(12)
-                  .fontColor($r('app.color.text_secondary_color'))
-                Text(this.v6PreviewText)
-                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text(`/${this.v6SliderValue}`)
+                  .fontSize(20)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.primary_color'))
-                  .layoutWeight(1)
-                  .textAlign(TextAlign.End)
+                  .fontColor(appColor('primary_color'))
+                  .fontFamily('monospace')
               }
               .width('100%')
               .margin({ top: 12 })
-              Slider({ value: this.v6SliderValue, min: 0, max: 128, step: 1, style: SliderStyle.InSet })
-                .width('100%')
-                .blockColor($r('app.color.primary_color'))
-                .selectedColor($r('app.color.primary_color'))
-                .trackColor($r('app.color.slider_track_color'))
-                .showSteps(true)
-                .showTips(true, `/${this.v6SliderValue}`)
-                .trackThickness(8)
-                .margin({ top: 2 })
-                .onChange((value: number, mode: SliderChangeMode) => {
+
+              EffectSlider({
+                value: this.v6SliderValue,
+                min: 0,
+                max: 128,
+                step: 1,
+                trackThickness: 4,
+                showSteps: false,
+                tipText: `/${this.v6SliderValue}`,
+                topMargin: 6,
+                onDragChange: (dragging: boolean): void => { this.sliderDragging = dragging; },
+                onValueChange: (value: number, mode: SliderChangeMode): void => {
                   if (value !== this.v6SliderValue) {
                     this.tickHaptic();
                   }
                   this.v6PrefixText = value.toString();
                   this.updateV6Preview(value);
                   this.calculateV6();
-                })
+                }
+              })
+              Row() {
+                Text('0').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('32').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('64').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('96').fontSize(10).fontColor(appColor('text_secondary_color'))
+                Blank()
+                Text('128').fontSize(10).fontColor(appColor('text_secondary_color'))
+              }
+              .width('100%')
+              .padding({ left: 4, right: 4, top: 4 })
+              InputError({ errorText: this.v6PrefixError })
+
+              Row() {
+                this.MaskChip('/48', -49, '')
+                this.MaskChip('/56', -57, '')
+                this.MaskChip('/64', -65, '')
+                this.MaskChip('/128', -129, '')
+              }
+              .width('100%')
+              .margin({ top: 10 })
             }
             .width('100%')
-            .padding(12)
-            .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .padding(14)
+            .borderRadius(20)
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .translate({ x: this.shakeOffset })
+            .margin({ top: 14 })
 
-            CalcButtonArea({ onCalcClick: () => { this.doCalculate(); } })
             ErrorRowArea({ errorText: this.errorText })
-            ResultCardArea({
-              resultRows: this.resultList,
-              heroVisible: this.activeMode === 1 && !this.showDetail,
-              copiedRowId: this.copiedRowId,
-              copyBounceTrigger: this.copyBounceTrigger,
-              onOpenDetail: () => { this.openDetail(); },
-              onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
-            })
+            this.ActionRow()
+            this.DetailInlineCard()
           }
           .width('100%')
-          .padding({ left: 16, right: 16, top: 48, bottom: 88 })
+          .padding({ left: 16, right: 16, top: 44, bottom: 104 })
         }
         .width('100%')
         .height('100%')
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.None)
         .align(Alignment.Top)
+        .enableScrollInteraction(!this.sliderDragging)
         .onScroll((xOffset: number, yOffset: number) => {
           this.handleScrollOffset(yOffset);
         })
@@ -1032,38 +1551,47 @@ struct Index {
           Column() {
             Row() {
               Column() {
-                SectionLabel({ labelText: '功能列表' })
+                Text('工具箱')
+                  .fontSize(24)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(appColor('text_primary_color'))
+                Text('15 个网络工具，按使用场景分组')
+                  .fontSize(12)
+                  .fontColor(appColor('text_secondary_color'))
+                  .margin({ top: 4 })
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
 
-              Column() {
-                SymbolGlyph($r('sys.symbol.gearshape'))
-                  .fontSize(18)
-                  .fontColor([$r('app.color.text_secondary_color')])
-              }
-              .width(34)
-              .height(34)
-              .borderRadius(17)
-              .justifyContent(FlexAlign.Center)
-              .backgroundColor($r('app.color.card_bg_color'))
-              .border({ width: 1, color: $r('app.color.card_border_color') })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
-              .margin({ top: 4 })
-              .onClick(() => {
-                router.pushUrl({ url: 'pages/CardSettings' }).catch((): void => {
-                });
-              })
             }
             .width('100%')
-            Text('长按卡片可拖动调整顺序')
-              .fontSize(11)
-              .fontColor($r('app.color.text_secondary_color'))
+            .alignItems(VerticalAlign.Center)
+            TextInput({ placeholder: '搜索工具，如 端口扫描、Whois', text: this.funcSearchText })
               .width('100%')
-              .margin({ top: 8 })
-            ForEach(this.funcCardOrder, (page: number) => {
-              this.FuncCard(this.getFuncCardTitle(page), this.getFuncCardDesc(page), page, this.getFuncCardIcon(page))
-            }, (page: number) => `func_card_${page}`)
+              .height(42)
+              .fontSize(13)
+              .fontColor(appColor('text_primary_color'))
+              .placeholderColor(appColor('text_secondary_color'))
+              .caretColor(appColor('primary_color'))
+              .backgroundColor(appColor('card_bg_color'))
+              .borderRadius(12)
+              .border({ width: 1, color: appColor('card_border_color') })
+              .padding({ left: 14, right: 14 })
+              .margin({ top: 12 })
+              .onChange((value: string) => {
+                this.funcSearchText = value;
+              })
+            this.FuncGroup('常用查询', this.filterFuncPages([7, 2, 10, 9, 14]))
+            this.FuncGroup('探测与诊断', this.filterFuncPages([3, 5, 4, 12, 11, 8]))
+            this.FuncGroup('计算与设备', this.filterFuncPages([1, 0, 13, 6]))
+            if (this.filterFuncPages([7, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
+              Text('没有匹配的工具')
+                .fontSize(13)
+                .fontColor(appColor('text_secondary_color'))
+                .width('100%')
+                .textAlign(TextAlign.Center)
+                .margin({ top: 40 })
+            }
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 48, bottom: 88 })
@@ -1085,48 +1613,49 @@ struct Index {
 
         Scroll() {
           Column() {
+            this.ThemePickerSection()
             Column() {
               Image($r('app.media.foreground'))
                 .width(72)
                 .height(72)
                 .borderRadius(18)
                 .margin({ top: 8 })
-                .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+                .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
               Text('IP 地址计算器')
                 .fontSize(18)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.text_primary_color'))
+                .fontColor(appColor('text_primary_color'))
                 .margin({ top: 14 })
               Text(`版本 ${this.appVersion}`)
                 .fontSize(12)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .margin({ top: 4 })
               Divider()
-                .color($r('app.color.divider_color'))
+                .color(appColor('divider_color'))
                 .margin({ top: 18, bottom: 18 })
               Text('IP 地址计算器是一款网络工具，计算与转换在本地完成，网络测试功能需联网使用。\n\n· IPv4 子网计算：网络/广播地址、子网掩码与反掩码、可用主机范围、地址类别与二进制\n· IPv6 子网计算：压缩/完整格式、IP 与前缀二进制、地址类型\n· 子网划分：等长划分与按主机数 VLSM 自动规划，逐个子网列出范围与可用数\n· 进制转换：2/8/10/16/32/36 进制互转\n· 端口扫描 / Telnet / TCP Ping：连通性与延迟测试\n· WoL 唤醒：发送 Wake-on-LAN 魔包远程唤醒局域网设备\n· 局域网扫描：并发探测局域网在线设备，联动端口扫描 / Telnet / Ping / WoL\n· IP 查询：多数据源归属地比对\n· 域名解析：A / AAAA 记录查询\n· HTTP 测试：发送自定义 HTTP(S) 请求，查看状态码、响应头与响应体\n· UDP 测试：向目标主机发送 UDP 报文并等待回包\n· 数值转换：数据容量、带宽速率与文本编码（Hex / Unicode / Base64 / URL）互转\n· 证书查询：TLS/SSL 证书详情查询，含主题、签发者、有效期、SAN 与 SHA 指纹\n· Whois 查询：查询域名 / IP / ASN 注册信息，支持自动转介\n· MAC 厂商查询：离线 IEEE OUI 数据库（5 万+ 条）查询网卡厂商\n· 结果一键复制、操作体感反馈')
                 .fontSize(13)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .lineHeight(22)
                 .width('100%')
             }
             .width('100%')
             .padding(20)
             .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .alignItems(HorizontalAlign.Center)
 
             Column() {
               Text('打赏支持')
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
-                .fontColor($r('app.color.text_primary_color'))
+                .fontColor(appColor('text_primary_color'))
                 .width('100%')
               Text('如果本应用对您有帮助，欢迎请作者喝杯咖啡')
                 .fontSize(12)
-                .fontColor($r('app.color.text_secondary_color'))
+                .fontColor(appColor('text_secondary_color'))
                 .width('100%')
                 .margin({ top: 4 })
               Row({ space: 16 }) {
@@ -1135,24 +1664,24 @@ struct Index {
                     .width(124)
                     .height(124)
                     .borderRadius(12)
-                    .border({ width: 1, color: $r('app.color.card_border_color') })
-                    .backgroundColor($r('app.color.input_bg_color'))
+                    .border({ width: 1, color: appColor('card_border_color') })
+                    .backgroundColor(appColor('input_bg_color'))
                     .padding(6)
                   Text('微信打赏')
                     .fontSize(12)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                 }
                 Column({ space: 8 }) {
                   Image($r('app.media.qr_alipay'))
                     .width(124)
                     .height(124)
                     .borderRadius(12)
-                    .border({ width: 1, color: $r('app.color.card_border_color') })
-                    .backgroundColor($r('app.color.input_bg_color'))
+                    .border({ width: 1, color: appColor('card_border_color') })
+                    .backgroundColor(appColor('input_bg_color'))
                     .padding(6)
                   Text('支付宝打赏')
                     .fontSize(12)
-                    .fontColor($r('app.color.text_secondary_color'))
+                    .fontColor(appColor('text_secondary_color'))
                 }
               }
               .margin({ top: 16 })
@@ -1160,9 +1689,9 @@ struct Index {
             .width('100%')
             .padding(20)
             .borderRadius(16)
-            .backgroundColor($r('app.color.card_bg_color'))
-            .border({ width: 1, color: $r('app.color.card_border_color') })
-            .shadow({ radius: 12, color: $r('app.color.card_shadow_color'), offsetY: 4 })
+            .backgroundColor(appColor('card_bg_color'))
+            .border({ width: 1, color: appColor('card_border_color') })
+            .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .alignItems(HorizontalAlign.Center)
             .margin({ top: 12 })
           }
@@ -1200,55 +1729,51 @@ struct Index {
       Column() {
         Stack({ alignContent: Alignment.Start }) {
           Row()
-            .width(78)
+            .width(80)
             .height(40)
             .borderRadius(20)
-            .linearGradient({ angle: 135, colors: [[$r('app.color.gradient_start_color'), 0], [$r('app.color.gradient_end_color'), 1]] })
-            .shadow({ radius: 8, color: $r('app.color.button_shadow_color'), offsetY: 4 })
-            .translate({ x: this.activeMode * 78 })
+            .linearGradient({ angle: 135, colors: [[appColor('gradient_start_color'), 0], [appColor('gradient_end_color'), 1]] })
+            .border({ width: 1, color: appColor('hero_border_color') })
+            .shadow({ radius: 8, color: appColor('button_shadow_color'), offsetY: 4 })
+            .translate({ x: this.navSlot() * 80 })
             .animation({ curve: curves.springMotion(0.35, 0.8) })
           Row() {
             ModeTabItem({
-              itemLabel: 'IPv4',
-              itemSelected: this.activeMode === 0,
+              itemLabel: '计算器',
+              itemSelected: this.navSlot() === 0,
               onItemClick: () => {
-                this.switchMode(0);
+                if (this.activeMode !== 0 && this.activeMode !== 1) {
+                  this.switchMode(0);
+                }
               }
             })
             ModeTabItem({
-              itemLabel: 'IPv6',
-              itemSelected: this.activeMode === 1,
-              onItemClick: () => {
-                this.switchMode(1);
-              }
-            })
-            ModeTabItem({
-              itemLabel: '功能',
-              itemSelected: this.activeMode === 2,
+              itemLabel: '工具箱',
+              itemSelected: this.navSlot() === 1,
               onItemClick: () => {
                 this.switchMode(2);
               }
             })
             ModeTabItem({
-              itemLabel: '关于',
-              itemSelected: this.activeMode === 3,
+              itemLabel: '我的',
+              itemSelected: this.navSlot() === 2,
               onItemClick: () => {
                 this.switchMode(3);
               }
             })
           }
         }
-        .width(312)
+        .width(240)
         .height(40)
       }
-      .width(320)
+      .width(248)
       .height(48)
       .padding(4)
       .borderRadius(24)
-      .backgroundEffect({ radius: 30, saturation: 1.4, brightness: 1.0, color: $r('app.color.frosted_tint_color'), adaptiveColor: AdaptiveColor.DEFAULT })
-      .border({ width: 1, color: $r('app.color.card_border_color') })
-      .shadow({ radius: 16, color: $r('app.color.card_shadow_color'), offsetY: -6 })
-      .margin({ bottom: 32 })
+      .backgroundEffect({ radius: 30, saturation: 1.4, brightness: 1.0, color: appColor('frosted_tint_color'), adaptiveColor: AdaptiveColor.DEFAULT })
+      .border({ width: 1, color: appColor('card_border_color') })
+      .shadow({ radius: 16, color: appColor('card_shadow_color'), offsetY: -6 })
+      .margin({ bottom: 24 })
       .translate({ y: this.tabHideOffset + (1 - this.enterProgress) * 36 })
       .opacity(this.tabBarOpacity * this.enterProgress)
       .animation({ delay: 150, curve: curves.springMotion(0.42, 0.85) })
@@ -1257,16 +1782,16 @@ struct Index {
         Column() {
           SymbolGlyph($r('sys.symbol.chevron_down'))
             .fontSize(16)
-            .fontColor([$r('app.color.text_secondary_color')])
+            .fontColor([appColor('text_secondary_color')])
         }
         .width(32)
         .height(32)
         .borderRadius(16)
-        .backgroundColor($r('app.color.card_bg_color'))
-        .border({ width: 1, color: $r('app.color.card_border_color') })
-        .shadow({ radius: 8, color: $r('app.color.card_shadow_color'), offsetY: -4 })
+        .backgroundColor(appColor('card_bg_color'))
+        .border({ width: 1, color: appColor('card_border_color') })
+        .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: -4 })
         .justifyContent(FlexAlign.Center)
-        .margin({ bottom: 32 })
+        .margin({ bottom: 24 })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
         .onClick(() => {
           this.showTabBar();
@@ -1289,20 +1814,15 @@ struct Index {
       HttpPanel({ services: this.panelServices })
       UnitConvPanel({ services: this.panelServices })
       CertPanel({ services: this.panelServices })
-      DetailOverlayArea({
-        overlayVisible: this.showDetail,
-        resultRows: this.resultList,
-        transitionId: 'resultHero',
-        copiedRowId: this.copiedRowId,
-        copyBounceTrigger: this.copyBounceTrigger,
-        onClose: () => { this.closeDetail(); },
-        onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
-      })
       this.BurstArea()
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(appColor('page_bg_color'))
+      .linearGradient({ angle: 180, colors: [[appColor('page_bg_top_color'), 0], [appColor('page_bg_color'), 0.45]] })
+      }, (themeKey: string) => themeKey)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.page_bg_color'))
-    .linearGradient({ angle: 180, colors: [[$r('app.color.page_bg_top_color'), 0], [$r('app.color.page_bg_color'), 0.45]] })
   }
 }
