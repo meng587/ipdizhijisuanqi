@@ -1,3 +1,6 @@
+import { preferences } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
+
 /**
  * 运行时可切换主题调色板。
  * 所有界面颜色通过 appColor('资源名') 获取，AppStorage 中的 theme_id 决定当前主题。
@@ -47,6 +50,19 @@ export interface ThemeColors {
 }
 
 export const THEME_KEY: string = 'theme_id';
+const THEME_PREFS_NAME: string = 'app_settings';
+let themePrefs: preferences.Preferences | undefined = undefined;
+
+/** 启动时从本地 Preferences 恢复上次选择的主题 */
+export function initThemeStorage(context: common.Context): void {
+  try {
+    themePrefs = preferences.getPreferencesSync(context, { name: THEME_PREFS_NAME });
+    const saved: string = themePrefs.getSync(THEME_KEY, DEFAULT_THEME_ID) as string;
+    AppStorage.setOrCreate(THEME_KEY, getThemeById(saved).id);
+  } catch (e) {
+    AppStorage.setOrCreate(THEME_KEY, DEFAULT_THEME_ID);
+  }
+}
 export const DEFAULT_THEME_ID: string = 'tech_blue';
 
 export const THEMES: ThemeColors[] = [
@@ -133,7 +149,16 @@ export function currentTheme(): ThemeColors {
 }
 
 export function applyTheme(id: string): void {
-  AppStorage.setOrCreate(THEME_KEY, getThemeById(id).id);
+  const targetId: string = getThemeById(id).id;
+  AppStorage.setOrCreate(THEME_KEY, targetId);
+  if (themePrefs !== undefined) {
+    try {
+      themePrefs.putSync(THEME_KEY, targetId);
+      themePrefs.flush();
+    } catch (e) {
+      // 忽略写入失败，当前会话主题仍生效
+    }
+  }
 }
 
 export function themeColor(theme: ThemeColors, name: string): string {

@@ -25,7 +25,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -57,6 +56,8 @@ import com.zmc.ipsubnetcalculator.model.parseIpToBytes
 import com.zmc.ipsubnetcalculator.model.prefixToMaskInt
 import com.zmc.ipsubnetcalculator.ui.CopyFeedback
 import com.zmc.ipsubnetcalculator.ui.Haptics
+import com.zmc.ipsubnetcalculator.ui.components.ActionSheet
+import com.zmc.ipsubnetcalculator.ui.components.ActionSheetRow
 import com.zmc.ipsubnetcalculator.ui.components.AppTextField
 import com.zmc.ipsubnetcalculator.ui.components.InputError
 import com.zmc.ipsubnetcalculator.ui.components.PanelScaffold
@@ -68,7 +69,13 @@ import kotlinx.coroutines.launch
 /** 移植自 HarmonyOS LanPanel.ets（局域网扫描） */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LanScreen(onBack: () -> Unit) {
+fun LanScreen(
+    onBack: () -> Unit,
+    onOpenScan: (String) -> Unit = {},
+    onOpenTelnet: (String) -> Unit = {},
+    onOpenPing: (String) -> Unit = {},
+    onOpenWol: (String) -> Unit = {}
+) {
     val c = LocalAppColors.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -396,101 +403,54 @@ fun LanScreen(onBack: () -> Unit) {
     }
 
     if (lanActionVisible) {
-        ModalBottomSheet(onDismissRequest = { lanActionVisible = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        ActionSheet(
+            title = "${lanActionIp} · 选择操作",
+            onDismiss = { lanActionVisible = false }
+        ) {
+            ActionSheetRow(
+                icon = Icons.Filled.Search,
+                title = "端口扫描",
+                subtitle = "扫描该设备的常用端口"
             ) {
-                Text(
-                    text = "${lanActionIp} · 选择操作",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = c.textPrimary
-                )
-                LanActionRow(
-                    icon = Icons.Filled.Search,
-                    title = "端口扫描",
-                    subtitle = "扫描该设备的常用端口"
-                ) {
-                    lanActionVisible = false
-                }
-                LanActionRow(
-                    icon = Icons.Filled.SettingsInputAntenna,
-                    title = "Telnet 连接",
-                    subtitle = "连接该设备端口收发数据"
-                ) {
-                    lanActionVisible = false
-                }
-                LanActionRow(
-                    icon = Icons.Filled.Wifi,
-                    title = "Ping 延迟测试",
-                    subtitle = "测试该设备端口的连接延迟"
-                ) {
-                    lanActionVisible = false
-                }
-                LanActionRow(
-                    icon = Icons.Filled.ContentCopy,
-                    title = "复制 IP 地址",
-                    subtitle = "复制该设备地址到剪贴板"
-                ) {
-                    lanActionVisible = false
-                    copyRowValue("lan_${lanActionIp}", lanActionIp, -1f, -1f)
-                }
-                LanActionRow(
-                    icon = Icons.Filled.Power,
-                    title = "添加为 WoL 设备",
-                    subtitle = "以该设备 IP 预填唤醒设备表单"
-                ) {
-                    lanActionVisible = false
-                }
+                val ip = lanActionIp
+                lanActionVisible = false
+                onOpenScan(ip)
+            }
+            ActionSheetRow(
+                icon = Icons.Filled.SettingsInputAntenna,
+                title = "Telnet 连接",
+                subtitle = "连接该设备端口收发数据"
+            ) {
+                val ip = lanActionIp
+                lanActionVisible = false
+                onOpenTelnet(ip)
+            }
+            ActionSheetRow(
+                icon = Icons.Filled.Wifi,
+                title = "Ping 延迟测试",
+                subtitle = "测试该设备端口的连接延迟"
+            ) {
+                val ip = lanActionIp
+                lanActionVisible = false
+                onOpenPing(ip)
+            }
+            ActionSheetRow(
+                icon = Icons.Filled.ContentCopy,
+                title = "复制 IP 地址",
+                subtitle = "复制该设备地址到剪贴板"
+            ) {
+                lanActionVisible = false
+                copyRowValue("lan_${lanActionIp}", lanActionIp, -1f, -1f)
+            }
+            ActionSheetRow(
+                icon = Icons.Filled.Power,
+                title = "添加为 WoL 设备",
+                subtitle = "以该设备 IP 预填唤醒设备表单"
+            ) {
+                val ip = lanActionIp
+                lanActionVisible = false
+                onOpenWol(ip)
             }
         }
-    }
-}
-
-@Composable
-private fun LanActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(c.inputBg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = c.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.primary
-            )
-            Text(
-                text = subtitle,
-                fontSize = 11.sp,
-                color = c.textSecondary
-            )
-        }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = c.textSecondary,
-            modifier = Modifier.size(12.dp)
-        )
     }
 }

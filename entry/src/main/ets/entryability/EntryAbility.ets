@@ -17,6 +17,7 @@ import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.Ab
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { initThemeStorage } from '../theme/ThemeManager';
 
 const DOMAIN = 0x0000;
 const CARD_TARGET_KEY: string = 'card_target_func';
@@ -30,9 +31,9 @@ interface CardLaunchParams {
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
-      PersistentStorage.persistProp('theme_id', 'tech_blue');
+      initThemeStorage(this.context);
     } catch (e) {
-      hilog.error(DOMAIN, 'testTag', 'Failed to persist theme id: %{public}s', JSON.stringify(e));
+      hilog.error(DOMAIN, 'testTag', 'Failed to restore theme id: %{public}s', JSON.stringify(e));
     }
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);

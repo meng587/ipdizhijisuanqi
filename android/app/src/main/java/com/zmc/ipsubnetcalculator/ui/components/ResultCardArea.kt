@@ -118,15 +118,15 @@ fun ResultCardArea(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 stats.forEachIndexed { idx, pair ->
-                    val statWeight = if (!isIpv6) 1f else when (idx) { 0 -> 0.9f; 1 -> 0.75f; else -> 2.35f }
+                    val statWeight = if (!isIpv6) when (idx) { 0 -> 0.95f; 1 -> 0.7f; else -> 1.35f } else when (idx) { 0 -> 0.9f; 1 -> 0.75f; else -> 2.35f }
                     Column(modifier = Modifier.weight(statWeight)) {
                         Text(text = pair.first, fontSize = 11.sp, color = Color(0xFFB8C6F2))
                         Text(
                             text = pair.second,
-                            fontSize = if (isIpv6 && idx != 1) 10.sp else 12.sp,
+                            fontSize = if (isIpv6 && idx != 1) 10.sp else if (!isIpv6 && idx == 2) 11.5.sp else 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             fontFamily = FontFamily.Monospace,
@@ -291,7 +291,7 @@ fun ResultCardArea(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

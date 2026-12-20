@@ -80,7 +80,13 @@ export struct ResultCardArea {
 
   private statWeight(index: number): number {
     if (!this.isIpv6Mode()) {
-      return 1;
+      if (index === 0) {
+        return 0.95;
+      }
+      if (index === 1) {
+        return 0.7;
+      }
+      return 1.35;
     }
     if (index === 0) {
       return 0.9;
@@ -197,7 +203,7 @@ export struct ResultCardArea {
             .fontSize(11)
             .fontColor('#B8C6F2')
           Text(this.statValue(2))
-            .fontSize(this.isIpv6Mode() ? 10.5 : 12.5)
+            .fontSize(this.isIpv6Mode() ? 10.5 : 11.5)
             .fontWeight(FontWeight.Bold)
             .fontColor('#FFFFFF')
             .fontFamily('monospace')

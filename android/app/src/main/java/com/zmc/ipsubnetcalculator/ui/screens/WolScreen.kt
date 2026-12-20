@@ -81,7 +81,7 @@ import kotlin.math.roundToInt
 /** 移植自 HarmonyOS WoLPanel.ets（WoL 唤醒） */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WolScreen(onBack: () -> Unit) {
+fun WolScreen(onBack: () -> Unit, initialHost: String = "") {
     val c = LocalAppColors.current
     val view = LocalView.current
     val context = LocalContext.current
@@ -89,7 +89,7 @@ fun WolScreen(onBack: () -> Unit) {
 
     var wolMacParts by remember { mutableStateOf(List(6) { "" }) }
     var wolMacError by remember { mutableStateOf("") }
-    var wolHostText by remember { mutableStateOf("255.255.255.255") }
+    var wolHostText by remember { mutableStateOf(initialHost.ifBlank { "255.255.255.255" }) }
     var wolHostError by remember { mutableStateOf("") }
     var wolPortText by remember { mutableStateOf("9") }
     var wolPortError by remember { mutableStateOf("") }

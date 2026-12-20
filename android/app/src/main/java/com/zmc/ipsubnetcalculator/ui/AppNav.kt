@@ -1,6 +1,9 @@
 package com.zmc.ipsubnetcalculator.ui
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -30,13 +33,79 @@ fun AppNav() {
         }
         composable("conv") { ConvScreen(onBack = { nav.popBackStack() }) }
         composable("split") { SplitScreen(onBack = { nav.popBackStack() }) }
-        composable("dns") { DnsScreen(onBack = { nav.popBackStack() }) }
-        composable("scan") { ScanScreen(onBack = { nav.popBackStack() }) }
-        composable("telnet") { TelnetScreen(onBack = { nav.popBackStack() }) }
-        composable("ping") { PingScreen(onBack = { nav.popBackStack() }) }
-        composable("wol") { WolScreen(onBack = { nav.popBackStack() }) }
+        composable(
+            "dns?scan={scan}&telnet={telnet}&ping={ping}",
+            arguments = listOf(
+                navArgument("scan") { type = NavType.StringType; defaultValue = "" },
+                navArgument("telnet") { type = NavType.StringType; defaultValue = "" },
+                navArgument("ping") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { entry ->
+            val scan = entry.arguments?.getString("scan").orEmpty()
+            val telnet = entry.arguments?.getString("telnet").orEmpty()
+            val ping = entry.arguments?.getString("ping").orEmpty()
+            DnsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenScan = { ip -> nav.navigate("scan?host=${Uri.encode(ip)}") },
+                onOpenTelnet = { ip -> nav.navigate("telnet?host=${Uri.encode(ip)}&port=23") },
+                onOpenPing = { ip -> nav.navigate("ping?host=${Uri.encode(ip)}&port=80") }
+            )
+        }
+        composable(
+            "scan?host={host}",
+            arguments = listOf(navArgument("host") { type = NavType.StringType; defaultValue = "" })
+        ) { entry ->
+            ScanScreen(
+                onBack = { nav.popBackStack() },
+                onOpenTelnet = { ip, port -> nav.navigate("telnet?host=${Uri.encode(ip)}&port=$port") },
+                onOpenPing = { ip, port -> nav.navigate("ping?host=${Uri.encode(ip)}&port=$port") }
+            )
+        }
+        composable(
+            "telnet?host={host}&port={port}",
+            arguments = listOf(
+                navArgument("host") { type = NavType.StringType; defaultValue = "" },
+                navArgument("port") { type = NavType.StringType; defaultValue = "23" }
+            )
+        ) { entry ->
+            TelnetScreen(
+                onBack = { nav.popBackStack() },
+                initialHost = entry.arguments?.getString("host").orEmpty(),
+                initialPort = entry.arguments?.getString("port").orEmpty()
+            )
+        }
+        composable(
+            "ping?host={host}&port={port}",
+            arguments = listOf(
+                navArgument("host") { type = NavType.StringType; defaultValue = "" },
+                navArgument("port") { type = NavType.StringType; defaultValue = "80" }
+            )
+        ) { entry ->
+            PingScreen(
+                onBack = { nav.popBackStack() },
+                initialHost = entry.arguments?.getString("host").orEmpty(),
+                initialPort = entry.arguments?.getString("port").orEmpty()
+            )
+        }
+        composable(
+            "wol?host={host}",
+            arguments = listOf(navArgument("host") { type = NavType.StringType; defaultValue = "" })
+        ) { entry ->
+            WolScreen(
+                onBack = { nav.popBackStack() },
+                initialHost = entry.arguments?.getString("host").orEmpty()
+            )
+        }
         composable("iplookup") { IpLookupScreen(onBack = { nav.popBackStack() }) }
-        composable("lan") { LanScreen(onBack = { nav.popBackStack() }) }
+        composable("lan") {
+            LanScreen(
+                onBack = { nav.popBackStack() },
+                onOpenScan = { ip -> nav.navigate("scan?host=${Uri.encode(ip)}") },
+                onOpenTelnet = { ip -> nav.navigate("telnet?host=${Uri.encode(ip)}&port=23") },
+                onOpenPing = { ip -> nav.navigate("ping?host=${Uri.encode(ip)}&port=80") },
+                onOpenWol = { ip -> nav.navigate("wol?host=${Uri.encode(ip)}") }
+            )
+        }
         composable("mac") { MacLookupScreen(onBack = { nav.popBackStack() }) }
         composable("whois") { WhoisScreen(onBack = { nav.popBackStack() }) }
         composable("udp") { UdpScreen(onBack = { nav.popBackStack() }) }

@@ -55,13 +55,13 @@ import kotlinx.coroutines.launch
 
 /** 移植自 HarmonyOS PingPanel.ets（Ping 测试） */
 @Composable
-fun PingScreen(onBack: () -> Unit) {
+fun PingScreen(onBack: () -> Unit, initialHost: String = "", initialPort: String = "80") {
     val c = LocalAppColors.current
     val performCopy = rememberPerformCopy()
     val scope = rememberCoroutineScope()
 
-    var pingHostText by remember { mutableStateOf("") }
-    var pingPortText by remember { mutableStateOf("80") }
+    var pingHostText by remember { mutableStateOf(initialHost) }
+    var pingPortText by remember { mutableStateOf(initialPort.ifBlank { "80" }) }
     var pingCountText by remember { mutableStateOf("4") }
     var pingRunning by remember { mutableStateOf(false) }
     var pingItems by remember { mutableStateOf(listOf<PingResultItem>()) }

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +46,8 @@ import com.zmc.ipsubnetcalculator.model.validateCompleteDomain
 import com.zmc.ipsubnetcalculator.model.validateDomainInput
 import com.zmc.ipsubnetcalculator.ui.CopyFeedback
 import com.zmc.ipsubnetcalculator.ui.Haptics
+import com.zmc.ipsubnetcalculator.ui.components.ActionSheet
+import com.zmc.ipsubnetcalculator.ui.components.ActionSheetRow
 import com.zmc.ipsubnetcalculator.ui.components.AppTextField
 import com.zmc.ipsubnetcalculator.ui.components.ErrorRowArea
 import com.zmc.ipsubnetcalculator.ui.components.InputError
@@ -60,7 +61,12 @@ import kotlinx.coroutines.launch
 /** 移植自 HarmonyOS DnsPanel.ets（域名解析） */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DnsScreen(onBack: () -> Unit) {
+fun DnsScreen(
+    onBack: () -> Unit,
+    onOpenScan: (String) -> Unit = {},
+    onOpenTelnet: (String) -> Unit = {},
+    onOpenPing: (String) -> Unit = {}
+) {
     val c = LocalAppColors.current
     val view = LocalView.current
     val performCopy = rememberPerformCopy()
@@ -284,52 +290,49 @@ fun DnsScreen(onBack: () -> Unit) {
     }
 
     if (dnsActionVisible) {
-        ModalBottomSheet(onDismissRequest = { dnsActionVisible = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        ActionSheet(
+            title = "$dnsActionAddress · 选择操作",
+            onDismiss = { dnsActionVisible = false }
+        ) {
+            ActionSheetRow(
+                icon = Icons.Outlined.Search,
+                title = "端口扫描",
+                subtitle = "扫描该主机的常用端口"
             ) {
-                Text(
-                    text = "$dnsActionAddress · 选择操作",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = c.textPrimary
-                )
-                DnsActionRow(
-                    icon = Icons.Outlined.Search,
-                    title = "端口扫描",
-                    subtitle = "扫描该主机的常用端口"
-                ) {
-                    dnsActionVisible = false
-                }
-                DnsActionRow(
-                    icon = Icons.Outlined.Terminal,
-                    title = "Telnet 连接",
-                    subtitle = "连接该主机指定端口收发数据"
-                ) {
-                    dnsActionVisible = false
-                }
-                DnsActionRow(
-                    icon = Icons.Outlined.NetworkPing,
-                    title = "Ping 延迟测试",
-                    subtitle = "测试该主机指定端口的连接延迟"
-                ) {
-                    dnsActionVisible = false
-                }
-                DnsActionRow(
-                    icon = Icons.Outlined.ContentCopy,
-                    title = "复制 IP 地址",
-                    subtitle = "复制该地址到剪贴板"
-                ) {
-                    dnsActionVisible = false
-                    copyRowValue("dns_$dnsActionAddress", dnsActionAddress)
-                }
+                val addr = dnsActionAddress
+                dnsActionVisible = false
+                onOpenScan(addr)
+            }
+            ActionSheetRow(
+                icon = Icons.Outlined.Terminal,
+                title = "Telnet 连接",
+                subtitle = "连接该主机指定端口收发数据"
+            ) {
+                val addr = dnsActionAddress
+                dnsActionVisible = false
+                onOpenTelnet(addr)
+            }
+            ActionSheetRow(
+                icon = Icons.Outlined.NetworkPing,
+                title = "Ping 延迟测试",
+                subtitle = "测试该主机指定端口的连接延迟"
+            ) {
+                val addr = dnsActionAddress
+                dnsActionVisible = false
+                onOpenPing(addr)
+            }
+            ActionSheetRow(
+                icon = Icons.Outlined.ContentCopy,
+                title = "复制 IP 地址",
+                subtitle = "复制该地址到剪贴板"
+            ) {
+                dnsActionVisible = false
+                copyRowValue("dns_$dnsActionAddress", dnsActionAddress)
             }
         }
     }
 }
+
 
 @Composable
 private fun DnsAddrList(listTitle: String, addrList: List<String>, onAddrClick: (String) -> Unit) {
@@ -373,44 +376,3 @@ private fun DnsAddrList(listTitle: String, addrList: List<String>, onAddrClick: 
     }
 }
 
-@Composable
-private fun DnsActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(c.inputBg)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = c.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.primary
-            )
-            Text(
-                text = subtitle,
-                fontSize = 11.sp,
-                color = c.textSecondary
-            )
-        }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = c.textSecondary,
-            modifier = Modifier.size(12.dp)
-        )
-    }
-}

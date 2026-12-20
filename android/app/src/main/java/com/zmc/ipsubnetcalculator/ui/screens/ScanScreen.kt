@@ -17,10 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.NetworkPing
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,6 +52,8 @@ import com.zmc.ipsubnetcalculator.model.validateHostInput
 import com.zmc.ipsubnetcalculator.model.validatePortInput
 import com.zmc.ipsubnetcalculator.ui.CopyFeedback
 import com.zmc.ipsubnetcalculator.ui.Haptics
+import com.zmc.ipsubnetcalculator.ui.components.ActionSheet
+import com.zmc.ipsubnetcalculator.ui.components.ActionSheetRow
 import com.zmc.ipsubnetcalculator.ui.components.AppTextField
 import com.zmc.ipsubnetcalculator.ui.components.ErrorRowArea
 import com.zmc.ipsubnetcalculator.ui.components.InputError
@@ -66,7 +69,11 @@ private val OPEN_PORT_GREEN = Color(0xFF34C759)
 /** 移植自 HarmonyOS ScanPanel.ets（端口扫描） */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanScreen(onBack: () -> Unit) {
+fun ScanScreen(
+    onBack: () -> Unit,
+    onOpenTelnet: (String, Int) -> Unit = { _, _ -> },
+    onOpenPing: (String, Int) -> Unit = { _, _ -> }
+) {
     val c = LocalAppColors.current
     val view = LocalView.current
     val performCopy = rememberPerformCopy()
@@ -324,61 +331,38 @@ fun ScanScreen(onBack: () -> Unit) {
     }
 
     if (scanActionVisible) {
-        ModalBottomSheet(onDismissRequest = { scanActionVisible = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+        ActionSheet(
+            title = "端口 $scanActionPort · 选择操作",
+            onDismiss = { scanActionVisible = false }
+        ) {
+            ActionSheetRow(
+                icon = Icons.Outlined.Terminal,
+                title = "Telnet 连接",
+                subtitle = "连接该端口并收发数据"
             ) {
-                Text(
-                    text = "端口 $scanActionPort · 选择操作",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = c.textPrimary,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.inputBg)
-                        .clickable {
-                            val port = scanActionPort
-                            scanActionVisible = false
-                            copyRowValue("scanport_$port", formatHostPort(scanHostText.trim(), port))
-                        }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
-                        contentDescription = null,
-                        tint = c.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "复制 IP 与端口",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = c.primary
-                        )
-                        Text(
-                            text = "复制「主机:端口」到剪贴板",
-                            fontSize = 11.sp,
-                            color = c.textSecondary,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = c.textSecondary,
-                        modifier = Modifier.size(12.dp)
-                    )
-                }
+                val host = scanHostText.trim()
+                val port = scanActionPort
+                scanActionVisible = false
+                onOpenTelnet(host, port)
+            }
+            ActionSheetRow(
+                icon = Icons.Outlined.NetworkPing,
+                title = "Ping 延迟测试",
+                subtitle = "测试该端口的连接延迟"
+            ) {
+                val host = scanHostText.trim()
+                val port = scanActionPort
+                scanActionVisible = false
+                onOpenPing(host, port)
+            }
+            ActionSheetRow(
+                icon = Icons.Outlined.ContentCopy,
+                title = "复制 IP 与端口",
+                subtitle = "复制「主机:端口」到剪贴板"
+            ) {
+                val port = scanActionPort
+                scanActionVisible = false
+                copyRowValue("scanport_$port", formatHostPort(scanHostText.trim(), port))
             }
         }
     }

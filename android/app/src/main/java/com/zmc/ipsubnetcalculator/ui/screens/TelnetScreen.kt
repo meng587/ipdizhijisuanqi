@@ -61,12 +61,12 @@ import kotlinx.coroutines.launch
 
 /** 移植自 HarmonyOS TelnetPanel.ets（Telnet） */
 @Composable
-fun TelnetScreen(onBack: () -> Unit) {
+fun TelnetScreen(onBack: () -> Unit, initialHost: String = "", initialPort: String = "23") {
     val c = LocalAppColors.current
     val scope = rememberCoroutineScope()
 
-    var telnetHostText by remember { mutableStateOf("") }
-    var telnetPortText by remember { mutableStateOf("23") }
+    var telnetHostText by remember { mutableStateOf(initialHost) }
+    var telnetPortText by remember { mutableStateOf(initialPort.ifBlank { "23" }) }
     var telnetConnected by remember { mutableStateOf(false) }
     var telnetConnecting by remember { mutableStateOf(false) }
     var telnetLogText by remember { mutableStateOf("") }
