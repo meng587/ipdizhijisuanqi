@@ -20,6 +20,7 @@ import { ErrorRowArea } from '../ui/components/ErrorRowArea';
 import { ResultCardArea } from '../ui/components/ResultCardArea';
 import { DetailOverlayArea } from '../ui/components/DetailOverlayArea';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
+import { EmbeddedActionSheet } from '../ui/components/EmbeddedActionSheet';
 import { PanelServices } from '../ui/PanelServices';
 import { performCopy, CopyFeedback } from '../ui/CopyUtil';
 import { tickHaptic as doTickHaptic } from '../ui/HapticsUtil';
@@ -27,7 +28,8 @@ import { IpSubnetRow } from '../ui/UiTypes';
 
 @Component
 export struct UnitConvPanel {
-  @Consume('funcPage') funcPage: number;
+  @Consume('funcPage') @Watch('onFuncPageChange') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State subMode: number = 0;
   subModeList: number[] = [0, 1, 2];
@@ -37,6 +39,7 @@ export struct UnitConvPanel {
   @State rateUnitIndex: number = 2;
   @State encodeText: string = 'Hello 网络';
   @State unitSheetVisible: boolean = false;
+  @State unitEmbedVisible: boolean = false;
   @State inputError: string = '';
   @State errorText: string = '';
   @State resultList: IpSubnetRow[] = [];
@@ -279,9 +282,25 @@ export struct UnitConvPanel {
     this.errorText = '';
   }
 
+  onFuncPageChange(): void {
+    if (this.funcPage !== 13) {
+      this.unitSheetVisible = false;
+      this.unitEmbedVisible = false;
+    }
+  }
+
   openUnitSheet(): void {
     this.tickHaptic();
-    this.unitSheetVisible = true;
+    if (this.panelEmbed) {
+      this.unitEmbedVisible = true;
+    } else {
+      this.unitSheetVisible = true;
+    }
+  }
+
+  closeUnitSheet(): void {
+    this.unitSheetVisible = false;
+    this.unitEmbedVisible = false;
   }
 
   openDetail(): void {
@@ -348,7 +367,7 @@ export struct UnitConvPanel {
           .onClick(() => {
             this.tickHaptic();
             this.storageUnitIndex = index;
-            this.unitSheetVisible = false;
+            this.closeUnitSheet();
             this.recalculate();
           })
         }, (unit: DataUnitItem) => unit.unitId)
@@ -381,7 +400,7 @@ export struct UnitConvPanel {
           .onClick(() => {
             this.tickHaptic();
             this.rateUnitIndex = index;
-            this.unitSheetVisible = false;
+            this.closeUnitSheet();
             this.recalculate();
           })
         }, (unit: DataUnitItem) => unit.unitId)
@@ -540,6 +559,17 @@ export struct UnitConvPanel {
           onClose: (): void => { this.closeDetail(); },
           onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
         })
+
+        EmbeddedActionSheet({
+          sheetVisible: this.panelEmbed && this.unitEmbedVisible,
+          sheetTitle: '选择单位',
+          sheetWidth: 480,
+          onClose: (): void => {
+            this.closeUnitSheet();
+          }
+        }) {
+          this.UnitSheetBuilder()
+        }
       }
       .width('100%')
       .height('100%')

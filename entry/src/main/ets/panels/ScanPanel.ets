@@ -4,6 +4,7 @@ import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
 import { ErrorRowArea } from '../ui/components/ErrorRowArea';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
+import { EmbeddedActionSheet } from '../ui/components/EmbeddedActionSheet';
 import { PanelServices } from '../ui/PanelServices';
 import { performCopy, CopyFeedback } from '../ui/CopyUtil';
 import { tickHaptic as doTickHaptic } from '../ui/HapticsUtil';
@@ -18,7 +19,8 @@ import {
 
 @Component
 export struct ScanPanel {
-  @Consume('funcPage') funcPage: number;
+  @Consume('funcPage') @Watch('onFuncPageChange') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State scanHostText: string = '';
   @State scanMode: number = 0;
@@ -30,11 +32,34 @@ export struct ScanPanel {
   @State scanResults: ScanPortResult[] = [];
   @State scanOpenCount: number = 0;
   @State scanActionVisible: boolean = false;
+  @State scanEmbedVisible: boolean = false;
   @State scanActionPort: number = 0;
   @State scanHostError: string = '';
   @State scanPortRangeError: string = '';
   @State errorText: string = '';
   portScanner: PortScanner = new PortScanner();
+
+  onFuncPageChange(): void {
+    if (this.funcPage !== 3) {
+      this.scanActionVisible = false;
+      this.scanEmbedVisible = false;
+    }
+  }
+
+  openScanAction(port: number): void {
+    this.tickHaptic();
+    this.scanActionPort = port;
+    if (this.panelEmbed) {
+      this.scanEmbedVisible = true;
+    } else {
+      this.scanActionVisible = true;
+    }
+  }
+
+  closeScanAction(): void {
+    this.scanActionVisible = false;
+    this.scanEmbedVisible = false;
+  }
 
   aboutToAppear(): void {
     this.services.setCancelHandler(3, (): void => {
@@ -268,9 +293,7 @@ export struct ScanPanel {
           .margin({ top: 8 })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
           .onClick(() => {
-            this.tickHaptic();
-            this.scanActionPort = item.port;
-            this.scanActionVisible = true;
+            this.openScanAction(item.port);
           })
           .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
         }, (item: ScanPortResult) => `${item.port}_${item.serviceName}`)
@@ -343,7 +366,7 @@ export struct ScanPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const port: number = this.scanActionPort;
-        this.scanActionVisible = false;
+        this.closeScanAction();
         setTimeout(() => {
           this.openTelnetFromScan(port);
         }, 250);
@@ -377,7 +400,7 @@ export struct ScanPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const port: number = this.scanActionPort;
-        this.scanActionVisible = false;
+        this.closeScanAction();
         setTimeout(() => {
           this.openPingFromScan(port);
         }, 250);
@@ -411,7 +434,7 @@ export struct ScanPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const port: number = this.scanActionPort;
-        this.scanActionVisible = false;
+        this.closeScanAction();
         this.copyRowValue(`scanport_${port}`, this.formatHostPort(this.scanHostText.trim(), port), -1, -1);
       })
     }
@@ -528,6 +551,15 @@ export struct ScanPanel {
           .border({ width: 1, color: appColor('card_border_color') })
           .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
           .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
+        }
+
+        EmbeddedActionSheet({
+          sheetVisible: this.panelEmbed && this.scanEmbedVisible,
+          onClose: (): void => {
+            this.closeScanAction();
+          }
+        }) {
+          this.ScanActionSheetBuilder()
         }
       }
       .width('100%')

@@ -63,6 +63,7 @@ const CARD_FUNC_PAGE_MAX: number = 14;
 @Component
 struct Index {
   @State activeMode: number = 0;
+  @State bpClass: string = 'xs';
   @State ipV4Text: string = '192.168.1.10';
   @State ipV6Text: string = '2001:db8::1';
   @State sliderDragging: boolean = false;
@@ -88,6 +89,7 @@ struct Index {
   @State copyBounceTrigger: number = 0;
   @State appVersion: string = '';
   @Provide('funcPage') funcPage: number = -1;
+  @Provide('panelEmbed') panelEmbed: boolean = false;
   panelServices: PanelServices = new PanelServices();
   @State funcCardOrder: number[] = DEFAULT_FUNC_ORDER.slice(0);
   @State funcSearchText: string = '';
@@ -101,6 +103,44 @@ struct Index {
   @State v6PrefixError: string = '';
   @StorageLink('card_target_func') @Watch('onCardTargetFuncChange') cardTargetFunc: number = CARD_TARGET_NONE;
   @StorageProp('theme_id') themeId: string = 'tech_blue';
+
+
+  isWide(): boolean {
+    return this.bpClass === 'md' || this.bpClass === 'lg' || this.bpClass === 'xl';
+  }
+
+  isTablet(): boolean {
+    return this.bpClass !== 'xs';
+  }
+
+  calcMaxWidth(): number {
+    if (this.isWide()) {
+      return 1440;
+    }
+    return this.isTablet() ? 720 : 9999;
+  }
+
+  toolboxMaxWidth(): number {
+    if (this.isWide()) {
+      return 1200;
+    }
+    return this.isTablet() ? 720 : 9999;
+  }
+
+  secondaryMaxWidth(): number {
+    if (this.isWide()) {
+      return 760;
+    }
+    return this.isTablet() ? 640 : 9999;
+  }
+
+  funcGridColumns(): number {
+    return this.isWide() ? 6 : 4;
+  }
+
+  isWideToolbox(): boolean {
+    return this.isWide() && this.activeMode === 2;
+  }
 
   aboutToAppear(): void {
     this.updateV4Preview(24);
@@ -238,11 +278,25 @@ struct Index {
     });
   }
 
+  enterWideToolboxDefault(): void {
+    this.funcPage = 7;
+    this.panelServices.notifyOpen(7);
+  }
+
+  exitWideToolbox(): void {
+    if (this.funcPage >= 0) {
+      this.panelServices.cancelPanelTask(this.funcPage);
+    }
+    this.funcPage = -1;
+  }
+
   switchMode(targetMode: number): void {
     if (this.activeMode === targetMode) {
       return;
     }
     this.tickHaptic();
+    const wasWideToolbox: boolean = this.isWideToolbox();
+    this.panelEmbed = targetMode === 2 && this.isWide();
     this.getUIContext().animateTo({ curve: curves.springMotion(0.35, 0.8) }, () => {
       this.activeMode = targetMode;
     });
@@ -251,6 +305,27 @@ struct Index {
       this.calculateV4();
     } else if (targetMode === 1) {
       this.calculateV6();
+    }
+    if (targetMode === 2 && this.isWide()) {
+      this.enterWideToolboxDefault();
+    } else if (wasWideToolbox || this.isWide()) {
+      this.exitWideToolbox();
+    }
+  }
+
+  selectToolboxTool(page: number): void {
+    if (this.isWideToolbox()) {
+      if (this.funcPage === page) {
+        return;
+      }
+      this.tickHaptic();
+      if (this.funcPage >= 0) {
+        this.panelServices.cancelPanelTask(this.funcPage);
+      }
+      this.funcPage = page;
+      this.panelServices.notifyOpen(page);
+    } else {
+      this.openFuncPage(page);
     }
   }
 
@@ -698,40 +773,35 @@ struct Index {
 
   @Builder
   FuncTile(page: number) {
-    if (page < 0) {
-      Blank()
-        .layoutWeight(1)
-    } else {
+    Column() {
       Column() {
-        Column() {
-          SymbolGlyph(this.getFuncCardIcon(page))
-            .fontSize(19)
-            .fontColor([appColor('primary_color')])
-        }
-        .width(38)
-        .height(38)
-        .borderRadius(12)
-        .backgroundColor(appColor('primary_soft_color'))
-        .justifyContent(FlexAlign.Center)
-        Text(this.getFuncCardTitle(page))
-          .fontSize(11.5)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(appColor('text_primary_color'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .margin({ top: 7 })
+        SymbolGlyph(this.getFuncCardIcon(page))
+          .fontSize(19)
+          .fontColor([appColor('primary_color')])
       }
-      .layoutWeight(1)
-      .padding({ top: 10, bottom: 10, left: 2, right: 2 })
-      .borderRadius(14)
-      .backgroundColor(appColor('card_bg_color'))
-      .border({ width: 1, color: appColor('card_border_color') })
-      .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
-      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-      .onClick(() => {
-        this.openFuncPage(page);
-      })
+      .width(38)
+      .height(38)
+      .borderRadius(12)
+      .backgroundColor(appColor('primary_soft_color'))
+      .justifyContent(FlexAlign.Center)
+      Text(this.getFuncCardTitle(page))
+        .fontSize(11.5)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(appColor('text_primary_color'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .margin({ top: 7 })
     }
+    .width('100%')
+    .padding({ top: 10, bottom: 10, left: 2, right: 2 })
+    .borderRadius(14)
+    .backgroundColor(appColor('card_bg_color'))
+    .border({ width: 1, color: appColor('card_border_color') })
+    .shadow({ radius: 8, color: appColor('card_shadow_color'), offsetY: 2 })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .onClick(() => {
+      this.openFuncPage(page);
+    })
   }
 
   @Builder
@@ -750,18 +820,213 @@ struct Index {
         }
         .width('100%')
         .margin({ top: 16, bottom: 10 })
-        ForEach(this.chunkFuncPages(pages), (rowPages: number[]) => {
-          Row({ space: 8 }) {
-            ForEach(rowPages, (p: number, i: number) => {
+        GridRow({ columns: this.funcGridColumns(), gutter: { x: 8, y: 8 } }) {
+          ForEach(pages, (p: number) => {
+            GridCol({ span: 1 }) {
               this.FuncTile(p)
-            }, (p: number, i: number) => `${title}_${p}_${i}`)
-          }
-          .width('100%')
-          .margin({ bottom: 8 })
-        }, (rowPages: number[]) => `${title}_${rowPages.join('_')}`)
+            }
+          }, (p: number) => `${title}_${p}`)
+        }
+        .width('100%')
       }
       .width('100%')
     }
+  }
+
+  @Builder
+  ToolboxSideItem(page: number) {
+    Stack({ alignContent: Alignment.Start }) {
+      Row() {
+        Row() {
+          SymbolGlyph(this.getFuncCardIcon(page))
+            .fontSize(15)
+            .fontColor([this.funcPage === page ? appColor('primary_color') : appColor('text_secondary_color')])
+        }
+        .width(28)
+        .height(28)
+        .borderRadius(9)
+        .backgroundColor(this.funcPage === page ? appColor('card_bg_color') : appColor('primary_soft_color'))
+        .justifyContent(FlexAlign.Center)
+        Text(this.getFuncCardTitle(page))
+          .fontSize(13)
+          .fontWeight(this.funcPage === page ? FontWeight.Bold : FontWeight.Medium)
+          .fontColor(this.funcPage === page ? appColor('primary_color') : appColor('text_primary_color'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+          .margin({ left: 10 })
+      }
+      .width('100%')
+      .height(42)
+      .padding({ left: 12, right: 10 })
+      .borderRadius(12)
+      .backgroundColor(this.funcPage === page ? appColor('primary_soft_color') : Color.Transparent)
+      .alignItems(VerticalAlign.Center)
+
+      if (this.funcPage === page) {
+        Row()
+          .width(3)
+          .height(18)
+          .borderRadius(2)
+          .backgroundColor(appColor('primary_color'))
+          .margin({ left: 2 })
+      }
+    }
+    .width('100%')
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+    .onClick(() => {
+      this.selectToolboxTool(page);
+    })
+  }
+
+  @Builder
+  ToolboxSideGroup(title: string, pages: number[]) {
+    if (pages.length > 0) {
+      Column() {
+        Text(title)
+          .fontSize(12)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(appColor('text_secondary_color'))
+          .width('100%')
+          .margin({ top: 14, bottom: 5 })
+        ForEach(pages, (p: number) => {
+          this.ToolboxSideItem(p)
+        }, (p: number) => `side_${title}_${p}`)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  ToolboxSidebar() {
+    Column() {
+      Text('工具箱')
+        .fontSize(22)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(appColor('text_primary_color'))
+        .width('100%')
+      Text('15 个网络工具，按使用场景分组')
+        .fontSize(11.5)
+        .fontColor(appColor('text_secondary_color'))
+        .width('100%')
+        .margin({ top: 4 })
+      TextInput({ placeholder: '搜索工具', text: this.funcSearchText })
+        .width('100%')
+        .height(38)
+        .fontSize(13)
+        .fontColor(appColor('text_primary_color'))
+        .placeholderColor(appColor('text_secondary_color'))
+        .caretColor(appColor('primary_color'))
+        .backgroundColor(appColor('input_bg_color'))
+        .borderRadius(12)
+        .border({ width: 1, color: appColor('card_border_color') })
+        .padding({ left: 12, right: 12 })
+        .margin({ top: 12 })
+        .onChange((value: string) => {
+          this.funcSearchText = value;
+        })
+      Scroll() {
+        Column() {
+          this.ToolboxSideGroup('常用查询', this.filterFuncPages([7, 2, 10, 9, 14]))
+          this.ToolboxSideGroup('探测与诊断', this.filterFuncPages([3, 5, 4, 12, 11, 8]))
+          this.ToolboxSideGroup('计算与设备', this.filterFuncPages([1, 0, 13, 6]))
+          if (this.filterFuncPages([7, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
+            Text('没有匹配的工具')
+              .fontSize(12)
+              .fontColor(appColor('text_secondary_color'))
+              .width('100%')
+              .textAlign(TextAlign.Center)
+              .margin({ top: 32 })
+          }
+        }
+        .width('100%')
+        .padding({ bottom: 6 })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.None)
+      .align(Alignment.Top)
+      .margin({ top: 2 })
+    }
+    .width(292)
+    .height('100%')
+    .padding(16)
+    .borderRadius(20)
+    .backgroundColor(appColor('card_bg_color'))
+    .border({ width: 1, color: appColor('card_border_color') })
+    .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  ToolboxRightPanel() {
+    Column() {
+      Stack() {
+        if (this.funcPage >= 0) {
+          ConvPanel({ services: this.panelServices })
+          DnsPanel({ services: this.panelServices })
+          IpLookupPanel({ services: this.panelServices })
+          SplitPanel({ services: this.panelServices })
+          ScanPanel({ services: this.panelServices })
+          LanPanel({ services: this.panelServices })
+          TelnetPanel({ services: this.panelServices })
+          PingPanel({ services: this.panelServices })
+          WoLPanel({ services: this.panelServices })
+          MacLookupPanel({ services: this.panelServices })
+          WhoisPanel({ services: this.panelServices })
+          UdpPanel({ services: this.panelServices })
+          HttpPanel({ services: this.panelServices })
+          UnitConvPanel({ services: this.panelServices })
+          CertPanel({ services: this.panelServices })
+        } else {
+          Text('请选择左侧工具')
+            .fontSize(13)
+            .fontColor(appColor('text_secondary_color'))
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .onAppear(() => {
+        if (this.isWideToolbox()) {
+          if (this.funcPage < 0) {
+            this.funcPage = 7;
+          }
+          this.panelServices.notifyOpen(this.funcPage);
+          setTimeout(() => {
+            if (this.isWideToolbox() && this.funcPage >= 0) {
+              this.panelServices.notifyOpen(this.funcPage);
+            }
+          }, 120);
+        }
+      })
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .borderRadius(20)
+    .backgroundColor(appColor('card_bg_color'))
+    .border({ width: 1, color: appColor('card_border_color') })
+    .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
+    .clip(true)
+  }
+
+  @Builder
+  ToolboxWidePage() {
+    Row() {
+      Row({ space: 16 }) {
+        this.ToolboxSidebar()
+        this.ToolboxRightPanel()
+      }
+      .width('100%')
+      .height('100%')
+      .constraintSize({ maxWidth: 1200 })
+    }
+    .width('100%')
+    .height('100%')
+    .padding({ left: 24, right: 24, top: 40, bottom: 92 })
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Top)
   }
 
   @Builder
@@ -1274,15 +1539,8 @@ struct Index {
     .margin({ top: 14, bottom: 16 })
   }
 
-  build() {
-    Stack() {
-      ForEach([this.themeId], (themeKey: string) => {
-        Stack({ alignContent: Alignment.Bottom }) {
-      Swiper() {
-        Scroll() {
-          Column() {
-            this.HeaderArea()
-            this.CalcModeSwitch(0)
+  @Builder
+  V4ResultBlock() {
             ResultCardArea({
               resultRows: this.resultList,
               heroVisible: true,
@@ -1293,6 +1551,10 @@ struct Index {
               onOpenDetail: () => { this.toggleDetail(); },
               onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
             })
+  }
+
+  @Builder
+  V4InputCard() {
             Column() {
               Text('IP 地址')
                 .fontSize(12)
@@ -1391,32 +1653,10 @@ struct Index {
             .translate({ x: this.shakeOffset })
             .margin({ top: 14 })
 
-            ErrorRowArea({ errorText: this.errorText })
-            this.ActionRow()
-            this.DetailInlineCard()
-          }
-          .width('100%')
-          .padding({ left: 16, right: 16, top: 44, bottom: 104 })
-        }
-        .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.None)
-        .align(Alignment.Top)
-        .enableScrollInteraction(!this.sliderDragging)
-        .onScroll((xOffset: number, yOffset: number) => {
-          this.handleScrollOffset(yOffset);
-        })
-        .onScrollEdge((side: Edge) => {
-          if (side === Edge.Top) {
-            this.showTabBar();
-          }
-        })
+  }
 
-        Scroll() {
-          Column() {
-            this.HeaderArea()
-            this.CalcModeSwitch(1)
+  @Builder
+  V6ResultBlock() {
             ResultCardArea({
               resultRows: this.resultList,
               heroVisible: true,
@@ -1427,6 +1667,10 @@ struct Index {
               onOpenDetail: () => { this.toggleDetail(); },
               onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
             })
+  }
+
+  @Builder
+  V6InputCard() {
             Column() {
               Text('IPv6 地址')
                 .fontSize(12)
@@ -1525,94 +1769,236 @@ struct Index {
             .translate({ x: this.shakeOffset })
             .margin({ top: 14 })
 
+  }
+
+  @Builder
+  CalcPageV4() {
+    Scroll() {
+      Row() {
+        Column() {
+          this.HeaderArea()
+          if (this.isWide()) {
+            GridRow({ columns: 12, gutter: { x: 20, y: 0 } }) {
+              GridCol({ span: 5 }) {
+                Column() {
+                  this.CalcModeSwitch(0)
+                  this.V4InputCard()
+                }
+                .width('100%')
+              }
+              GridCol({ span: 7 }) {
+                Column() {
+                  this.V4ResultBlock()
+                  ErrorRowArea({ errorText: this.errorText })
+                  this.ActionRow()
+                  this.DetailInlineCard()
+                }
+                .width('100%')
+                .margin({ top: 14 })
+              }
+            }
+            .width('100%')
+          } else {
+            this.CalcModeSwitch(0)
+            this.V4ResultBlock()
+            this.V4InputCard()
             ErrorRowArea({ errorText: this.errorText })
             this.ActionRow()
             this.DetailInlineCard()
           }
-          .width('100%')
-          .padding({ left: 16, right: 16, top: 44, bottom: 104 })
         }
         .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.None)
-        .align(Alignment.Top)
-        .enableScrollInteraction(!this.sliderDragging)
-        .onScroll((xOffset: number, yOffset: number) => {
-          this.handleScrollOffset(yOffset);
+        .constraintSize({ maxWidth: this.calcMaxWidth() })
+        .padding({
+          left: this.isWide() ? 24 : 16,
+          right: this.isWide() ? 24 : 16,
+          top: this.isWide() ? 32 : 44,
+          bottom: 104
         })
-        .onScrollEdge((side: Edge) => {
-          if (side === Edge.Top) {
-            this.showTabBar();
-          }
-        })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .edgeEffect(EdgeEffect.None)
+    .align(Alignment.Top)
+    .enableScrollInteraction(!this.sliderDragging)
+    .onScroll((xOffset: number, yOffset: number) => {
+      this.handleScrollOffset(yOffset);
+    })
+    .onScrollEdge((side: Edge) => {
+      if (side === Edge.Top) {
+        this.showTabBar();
+      }
+    })
+  }
 
-        Scroll() {
-          Column() {
-            Row() {
-              Column() {
-                Text('工具箱')
-                  .fontSize(24)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(appColor('text_primary_color'))
-                Text('15 个网络工具，按使用场景分组')
-                  .fontSize(12)
-                  .fontColor(appColor('text_secondary_color'))
-                  .margin({ top: 4 })
+  @Builder
+  CalcPageV6() {
+    Scroll() {
+      Row() {
+        Column() {
+          this.HeaderArea()
+          if (this.isWide()) {
+            GridRow({ columns: 12, gutter: { x: 20, y: 0 } }) {
+              GridCol({ span: 5 }) {
+                Column() {
+                  this.CalcModeSwitch(1)
+                  this.V6InputCard()
+                }
+                .width('100%')
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
+              GridCol({ span: 7 }) {
+                Column() {
+                  this.V6ResultBlock()
+                  ErrorRowArea({ errorText: this.errorText })
+                  this.ActionRow()
+                  this.DetailInlineCard()
+                }
+                .width('100%')
+                .margin({ top: 14 })
+              }
             }
             .width('100%')
-            .alignItems(VerticalAlign.Center)
-            TextInput({ placeholder: '搜索工具，如 端口扫描、Whois', text: this.funcSearchText })
-              .width('100%')
-              .height(42)
-              .fontSize(13)
-              .fontColor(appColor('text_primary_color'))
-              .placeholderColor(appColor('text_secondary_color'))
-              .caretColor(appColor('primary_color'))
-              .backgroundColor(appColor('card_bg_color'))
-              .borderRadius(12)
-              .border({ width: 1, color: appColor('card_border_color') })
-              .padding({ left: 14, right: 14 })
-              .margin({ top: 12 })
-              .onChange((value: string) => {
-                this.funcSearchText = value;
-              })
-            this.FuncGroup('常用查询', this.filterFuncPages([7, 2, 10, 9, 14]))
-            this.FuncGroup('探测与诊断', this.filterFuncPages([3, 5, 4, 12, 11, 8]))
-            this.FuncGroup('计算与设备', this.filterFuncPages([1, 0, 13, 6]))
-            if (this.filterFuncPages([7, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
-              Text('没有匹配的工具')
-                .fontSize(13)
-                .fontColor(appColor('text_secondary_color'))
-                .width('100%')
-                .textAlign(TextAlign.Center)
-                .margin({ top: 40 })
-            }
+          } else {
+            this.CalcModeSwitch(1)
+            this.V6ResultBlock()
+            this.V6InputCard()
+            ErrorRowArea({ errorText: this.errorText })
+            this.ActionRow()
+            this.DetailInlineCard()
           }
-          .width('100%')
-          .padding({ left: 16, right: 16, top: 48, bottom: 88 })
         }
         .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.None)
-        .align(Alignment.Top)
-        .onScroll((xOffset: number, yOffset: number) => {
-          this.handleScrollOffset(yOffset);
+        .constraintSize({ maxWidth: this.calcMaxWidth() })
+        .padding({
+          left: this.isWide() ? 24 : 16,
+          right: this.isWide() ? 24 : 16,
+          top: this.isWide() ? 32 : 44,
+          bottom: 104
         })
-        .onScrollEdge((side: Edge) => {
-          if (side === Edge.Top) {
-            this.showTabBar();
-          }
-        })
-        .enableScrollInteraction(this.funcDragItem < 0)
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .edgeEffect(EdgeEffect.None)
+    .align(Alignment.Top)
+    .enableScrollInteraction(!this.sliderDragging)
+    .onScroll((xOffset: number, yOffset: number) => {
+      this.handleScrollOffset(yOffset);
+    })
+    .onScrollEdge((side: Edge) => {
+      if (side === Edge.Top) {
+        this.showTabBar();
+      }
+    })
+  }
 
-        Scroll() {
-          Column() {
+  build() {
+    GridRow({
+      columns: 12,
+      breakpoints: { value: ['840vp', '1200vp'], reference: BreakpointsReference.WindowSize }
+    }) {
+      GridCol({ span: 12 }) {
+        Stack() {
+          ForEach([this.themeId], (themeKey: string) => {
+            Stack({ alignContent: Alignment.Bottom }) {
+              Swiper() {
+                this.CalcPageV4()
+                this.CalcPageV6()
+                Stack() {
+                  if (this.isWide()) {
+                    this.ToolboxWidePage()
+                  } else {
+                    Scroll() {
+                      Row() {
+                        Column() {
+                          Row() {
+                            Column() {
+                              Text('工具箱')
+                                .fontSize(24)
+                                .fontWeight(FontWeight.Bold)
+                                .fontColor(appColor('text_primary_color'))
+                              Text('15 个网络工具，按使用场景分组')
+                                .fontSize(12)
+                                .fontColor(appColor('text_secondary_color'))
+                                .margin({ top: 4 })
+                            }
+                            .layoutWeight(1)
+                            .alignItems(HorizontalAlign.Start)
+                          }
+                          .width('100%')
+                          .alignItems(VerticalAlign.Center)
+                          .margin({ top: this.isWide() ? 16 : 0 })
+                          TextInput({ placeholder: '搜索工具，如 端口扫描、Whois', text: this.funcSearchText })
+                            .width('100%')
+                            .height(42)
+                            .fontSize(13)
+                            .fontColor(appColor('text_primary_color'))
+                            .placeholderColor(appColor('text_secondary_color'))
+                            .caretColor(appColor('primary_color'))
+                            .backgroundColor(appColor('card_bg_color'))
+                            .borderRadius(12)
+                            .border({ width: 1, color: appColor('card_border_color') })
+                            .padding({ left: 14, right: 14 })
+                            .margin({ top: 12 })
+                            .onChange((value: string) => {
+                              this.funcSearchText = value;
+                            })
+                          this.FuncGroup('常用查询', this.filterFuncPages([7, 2, 10, 9, 14]))
+                          this.FuncGroup('探测与诊断', this.filterFuncPages([3, 5, 4, 12, 11, 8]))
+                          this.FuncGroup('计算与设备', this.filterFuncPages([1, 0, 13, 6]))
+                          if (this.filterFuncPages([7, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
+                            Text('没有匹配的工具')
+                              .fontSize(13)
+                              .fontColor(appColor('text_secondary_color'))
+                              .width('100%')
+                              .textAlign(TextAlign.Center)
+                              .margin({ top: 40 })
+                          }
+                        }
+                        .width('100%')
+                        .constraintSize({ maxWidth: this.toolboxMaxWidth() })
+                        .padding({
+                          left: this.isWide() ? 24 : 16,
+                          right: this.isWide() ? 24 : 16,
+                          top: 48,
+                          bottom: 88
+                        })
+                      }
+                      .width('100%')
+                      .justifyContent(FlexAlign.Center)
+                      .alignItems(VerticalAlign.Top)
+                    }
+                    .width('100%')
+                    .height('100%')
+                    .scrollBar(BarState.Off)
+                    .edgeEffect(EdgeEffect.None)
+                    .align(Alignment.Top)
+                    .onScroll((xOffset: number, yOffset: number) => {
+                      this.handleScrollOffset(yOffset);
+                    })
+                    .onScrollEdge((side: Edge) => {
+                      if (side === Edge.Top) {
+                        this.showTabBar();
+                      }
+                    })
+                    .enableScrollInteraction(this.funcDragItem < 0)
+                  }
+                }
+                .width('100%')
+                .height('100%')
+
+                Scroll() {
+                  Row() {
+                    Column() {
             this.ThemePickerSection()
             Column() {
               Image($r('app.media.foreground'))
@@ -1694,37 +2080,47 @@ struct Index {
             .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
             .alignItems(HorizontalAlign.Center)
             .margin({ top: 12 })
-          }
-          .width('100%')
-          .padding({ left: 16, right: 16, top: 48, bottom: 88 })
-        }
-        .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .edgeEffect(EdgeEffect.None)
-        .align(Alignment.Top)
-        .onScroll((xOffset: number, yOffset: number) => {
-          this.handleScrollOffset(yOffset);
-        })
-        .onScrollEdge((side: Edge) => {
-          if (side === Edge.Top) {
-            this.showTabBar();
-          }
-        })
-      }
-      .width('100%')
-      .height('100%')
-      .loop(false)
-      .indicator(false)
-      .index(this.activeMode)
-      .curve(Curve.Friction)
-      .duration(240)
-      .onChange((index: number) => {
-        this.switchMode(index);
-      })
-      .translate({ y: (1 - this.enterProgress) * 36 })
-      .opacity(this.enterProgress)
-      .animation({ curve: curves.springMotion(0.42, 0.85) })
+                    }
+                    .width('100%')
+                    .constraintSize({ maxWidth: this.secondaryMaxWidth() })
+                    .padding({
+                      left: this.isWide() ? 24 : 16,
+                      right: this.isWide() ? 24 : 16,
+                      top: 48,
+                      bottom: 88
+                    })
+                  }
+                  .width('100%')
+                  .justifyContent(FlexAlign.Center)
+                  .alignItems(VerticalAlign.Top)
+                }
+                .width('100%')
+                .height('100%')
+                .scrollBar(BarState.Off)
+                .edgeEffect(EdgeEffect.None)
+                .align(Alignment.Top)
+                .onScroll((xOffset: number, yOffset: number) => {
+                  this.handleScrollOffset(yOffset);
+                })
+                .onScrollEdge((side: Edge) => {
+                  if (side === Edge.Top) {
+                    this.showTabBar();
+                  }
+                })
+              }
+              .width('100%')
+              .height('100%')
+              .loop(false)
+              .indicator(false)
+              .index(this.activeMode)
+              .curve(Curve.Friction)
+              .duration(240)
+              .onChange((index: number) => {
+                this.switchMode(index);
+              })
+              .translate({ y: (1 - this.enterProgress) * 36 })
+              .opacity(this.enterProgress)
+              .animation({ curve: curves.springMotion(0.42, 0.85) })
 
       Column() {
         Stack({ alignContent: Alignment.Start }) {
@@ -1799,30 +2195,55 @@ struct Index {
         .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
       }
 
-      ConvPanel({ services: this.panelServices })
-      DnsPanel({ services: this.panelServices })
-      IpLookupPanel({ services: this.panelServices })
-      SplitPanel({ services: this.panelServices })
-      ScanPanel({ services: this.panelServices })
-      LanPanel({ services: this.panelServices })
-      TelnetPanel({ services: this.panelServices })
-      PingPanel({ services: this.panelServices })
-      WoLPanel({ services: this.panelServices })
-      MacLookupPanel({ services: this.panelServices })
-      WhoisPanel({ services: this.panelServices })
-      UdpPanel({ services: this.panelServices })
-      HttpPanel({ services: this.panelServices })
-      UnitConvPanel({ services: this.panelServices })
-      CertPanel({ services: this.panelServices })
-      this.BurstArea()
+      if (!this.isWideToolbox()) {
+        ConvPanel({ services: this.panelServices })
+        DnsPanel({ services: this.panelServices })
+        IpLookupPanel({ services: this.panelServices })
+        SplitPanel({ services: this.panelServices })
+        ScanPanel({ services: this.panelServices })
+        LanPanel({ services: this.panelServices })
+        TelnetPanel({ services: this.panelServices })
+        PingPanel({ services: this.panelServices })
+        WoLPanel({ services: this.panelServices })
+        MacLookupPanel({ services: this.panelServices })
+        WhoisPanel({ services: this.panelServices })
+        UdpPanel({ services: this.panelServices })
+        HttpPanel({ services: this.panelServices })
+        UnitConvPanel({ services: this.panelServices })
+        CertPanel({ services: this.panelServices })
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(appColor('page_bg_color'))
-      .linearGradient({ angle: 180, colors: [[appColor('page_bg_top_color'), 0], [appColor('page_bg_color'), 0.45]] })
-      }, (themeKey: string) => themeKey)
+      this.BurstArea()
+            }
+            .width('100%')
+            .height('100%')
+            .backgroundColor(appColor('page_bg_color'))
+            .linearGradient({ angle: 180, colors: [[appColor('page_bg_top_color'), 0], [appColor('page_bg_color'), 0.45]] })
+          }, (themeKey: string) => themeKey)
+        }
+        .width('100%')
+        .height('100%')
+      }
     }
     .width('100%')
     .height('100%')
+    .onBreakpointChange((breakpoint: string): void => {
+      const wasWide: boolean = this.isWide();
+      this.bpClass = breakpoint;
+      const nowWide: boolean = this.isWide();
+      if (wasWide === nowWide) {
+        return;
+      }
+      if (this.activeMode === 2) {
+        if (nowWide) {
+          this.panelEmbed = true;
+          this.enterWideToolboxDefault();
+        } else {
+          this.panelEmbed = false;
+          this.exitWideToolbox();
+        }
+      } else {
+        this.panelEmbed = false;
+      }
+    })
   }
 }

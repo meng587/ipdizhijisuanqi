@@ -17,6 +17,7 @@ import { sanitizeIpV4Text, validateIpInput, validateCompleteIp } from '../model/
 @Component
 export struct IpLookupPanel {
   @Consume('funcPage') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State ipTab: number = 0;
   @State ipSourceExpanded: boolean = false;
@@ -45,6 +46,9 @@ export struct IpLookupPanel {
     this.services.setOpenHandler(7, (): void => {
       this.refreshLocalIp();
     });
+    if (this.panelEmbed) {
+      this.refreshLocalIp();
+    }
   }
 
   tickHaptic(): void {

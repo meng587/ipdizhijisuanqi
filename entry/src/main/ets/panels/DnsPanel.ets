@@ -4,6 +4,7 @@ import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
 import { ErrorRowArea } from '../ui/components/ErrorRowArea';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
+import { EmbeddedActionSheet } from '../ui/components/EmbeddedActionSheet';
 import { PanelServices } from '../ui/PanelServices';
 import { performCopy, CopyFeedback } from '../ui/CopyUtil';
 import { tickHaptic as doTickHaptic, successHaptic as doSuccessHaptic } from '../ui/HapticsUtil';
@@ -17,7 +18,8 @@ interface DnsAddrListOptions {
 
 @Component
 export struct DnsPanel {
-  @Consume('funcPage') funcPage: number;
+  @Consume('funcPage') @Watch('onFuncPageChange') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State dnsHostText: string = '';
   @State dnsHostError: string = '';
@@ -26,9 +28,32 @@ export struct DnsPanel {
   @State dnsIpv6List: string[] = [];
   @State dnsActionAddress: string = '';
   @State dnsActionVisible: boolean = false;
+  @State dnsEmbedVisible: boolean = false;
   @State errorText: string = '';
   @State shakeOffset: number = 0;
   @State copiedRowId: string = '';
+
+  onFuncPageChange(): void {
+    if (this.funcPage !== 2) {
+      this.dnsActionVisible = false;
+      this.dnsEmbedVisible = false;
+    }
+  }
+
+  openDnsAction(address: string): void {
+    doTickHaptic();
+    this.dnsActionAddress = address;
+    if (this.panelEmbed) {
+      this.dnsEmbedVisible = true;
+    } else {
+      this.dnsActionVisible = true;
+    }
+  }
+
+  closeDnsAction(): void {
+    this.dnsActionVisible = false;
+    this.dnsEmbedVisible = false;
+  }
 
   tickHaptic(): void {
     doTickHaptic();
@@ -149,9 +174,7 @@ export struct DnsPanel {
         .margin({ top: 6 })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
         .onClick(() => {
-          this.tickHaptic();
-          this.dnsActionAddress = addr;
-          this.dnsActionVisible = true;
+          this.openDnsAction(addr);
         })
         .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
       }, (addr: string) => addr)
@@ -204,7 +227,7 @@ export struct DnsPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const address: string = this.dnsActionAddress;
-        this.dnsActionVisible = false;
+        this.closeDnsAction();
         setTimeout(() => {
           this.openScanFromDns(address);
         }, 250);
@@ -238,7 +261,7 @@ export struct DnsPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const address: string = this.dnsActionAddress;
-        this.dnsActionVisible = false;
+        this.closeDnsAction();
         setTimeout(() => {
           this.openTelnetFromDns(address);
         }, 250);
@@ -272,7 +295,7 @@ export struct DnsPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const address: string = this.dnsActionAddress;
-        this.dnsActionVisible = false;
+        this.closeDnsAction();
         setTimeout(() => {
           this.openPingFromDns(address);
         }, 250);
@@ -306,7 +329,7 @@ export struct DnsPanel {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .onClick(() => {
         const address: string = this.dnsActionAddress;
-        this.dnsActionVisible = false;
+        this.closeDnsAction();
         this.copyRowValue(`dns_${address}`, address, -1, -1);
       })
     }
@@ -448,6 +471,15 @@ export struct DnsPanel {
             .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
+        }
+
+        EmbeddedActionSheet({
+          sheetVisible: this.panelEmbed && this.dnsEmbedVisible,
+          onClose: (): void => {
+            this.closeDnsAction();
+          }
+        }) {
+          this.DnsActionSheetBuilder()
         }
       }
       .width('100%')

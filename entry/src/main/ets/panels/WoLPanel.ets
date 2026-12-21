@@ -3,6 +3,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { curves } from '@kit.ArkUI';
 import { InputError } from '../ui/components/SectionLabel';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
+import { EmbeddedActionSheet } from '../ui/components/EmbeddedActionSheet';
 import { PanelServices } from '../ui/PanelServices';
 import { tickHaptic as doTickHaptic, successHaptic as doSuccessHaptic } from '../ui/HapticsUtil';
 import { WakeOnLan } from '../model/WakeOnLan';
@@ -18,7 +19,8 @@ import {
 
 @Component
 export struct WoLPanel {
-  @Consume('funcPage') funcPage: number;
+  @Consume('funcPage') @Watch('onFuncPageChange') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State wolMacParts: string[] = ['', '', '', '', '', ''];
   @State wolMacError: string = '';
@@ -35,6 +37,7 @@ export struct WoLPanel {
   @State wolNameText: string = '';
   @State wolDevices: WolDevice[] = [];
   @State wolAddVisible: boolean = false;
+  @State wolAddEmbedVisible: boolean = false;
   @State wolEditingIndex: number = -1;
   private wolListScroller: ListScroller = new ListScroller();
 
@@ -60,9 +63,31 @@ export struct WoLPanel {
         this.funcPage = 6;
       });
       setTimeout(() => {
-        this.wolAddVisible = true;
+        if (this.funcPage === 6) {
+          this.showWolAddSheet();
+        }
       }, 350);
     };
+  }
+
+  onFuncPageChange(): void {
+    if (this.funcPage !== 6) {
+      this.wolAddVisible = false;
+      this.wolAddEmbedVisible = false;
+    }
+  }
+
+  showWolAddSheet(): void {
+    if (this.panelEmbed) {
+      this.wolAddEmbedVisible = true;
+    } else {
+      this.wolAddVisible = true;
+    }
+  }
+
+  closeWolAddSheet(): void {
+    this.wolAddVisible = false;
+    this.wolAddEmbedVisible = false;
   }
 
   tickHaptic(): void {
@@ -289,7 +314,7 @@ export struct WoLPanel {
       this.getUIContext().animateTo({ curve: curves.springMotion(0.4, 0.8) }, (): void => {
         this.wolDevices = newList;
       });
-      this.wolAddVisible = false;
+      this.closeWolAddSheet();
       this.successHaptic();
       this.getUIContext().getPromptAction().showToast({ message: '已保存', duration: 1200, bottom: '45%' });
     } catch (error) {
@@ -307,7 +332,7 @@ export struct WoLPanel {
     this.wolHostError = '';
     this.wolPortText = '9';
     this.wolPortError = '';
-    this.wolAddVisible = true;
+    this.showWolAddSheet();
   }
 
   openEditWolDevice(index: number): void {
@@ -321,7 +346,7 @@ export struct WoLPanel {
     this.wolHostError = '';
     this.wolPortText = `${device.port}`;
     this.wolPortError = '';
-    this.wolAddVisible = true;
+    this.showWolAddSheet();
   }
 
   async deleteWolDevice(index: number): Promise<void> {
@@ -343,7 +368,7 @@ export struct WoLPanel {
   }
 
   openMacLookupFromWol(): void {
-    this.wolAddVisible = false;
+    this.closeWolAddSheet();
     this.services.openMacLookupWith(this.getJoinedWolMacHex());
   }
 
@@ -686,7 +711,7 @@ export struct WoLPanel {
           .backgroundColor(appColor('input_bg_color'))
           .clickEffect({ level: ClickEffectLevel.MIDDLE, scale: 0.95 })
           .onClick(() => {
-            this.wolAddVisible = false;
+            this.closeWolAddSheet();
           })
         Button('保存')
           .layoutWeight(1)
@@ -939,6 +964,17 @@ export struct WoLPanel {
             .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
           }
           .width('100%')
+        }
+
+        EmbeddedActionSheet({
+          sheetVisible: this.panelEmbed && this.wolAddEmbedVisible,
+          sheetTitle: this.wolEditingIndex >= 0 ? '编辑设备' : '添加设备',
+          sheetWidth: 620,
+          onClose: (): void => {
+            this.closeWolAddSheet();
+          }
+        }) {
+          this.WolDeviceSheetBuilder()
         }
       }
       .width('100%')

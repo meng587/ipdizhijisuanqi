@@ -12,6 +12,7 @@ import { ErrorRowArea } from '../ui/components/ErrorRowArea';
 import { ResultCardArea } from '../ui/components/ResultCardArea';
 import { DetailOverlayArea } from '../ui/components/DetailOverlayArea';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
+import { EmbeddedActionSheet } from '../ui/components/EmbeddedActionSheet';
 import { PanelServices } from '../ui/PanelServices';
 import { performCopy, CopyFeedback } from '../ui/CopyUtil';
 import { tickHaptic as doTickHaptic } from '../ui/HapticsUtil';
@@ -19,11 +20,13 @@ import { IpSubnetRow } from '../ui/UiTypes';
 
 @Component
 export struct ConvPanel {
-  @Consume('funcPage') funcPage: number;
+  @Consume('funcPage') @Watch('onFuncPageChange') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State convInputText: string = '255';
   @State convSourceBase: number = 10;
   @State convMenuVisible: boolean = false;
+  @State convEmbedVisible: boolean = false;
   convBaseList: number[] = [2, 8, 10, 16, 32, 36];
   @State convInputError: string = '';
   @State errorText: string = '';
@@ -123,9 +126,25 @@ export struct ConvPanel {
     this.resultList = rows;
   }
 
+  onFuncPageChange(): void {
+    if (this.funcPage !== 0) {
+      this.convMenuVisible = false;
+      this.convEmbedVisible = false;
+    }
+  }
+
   openConvMenu(): void {
     this.tickHaptic();
-    this.convMenuVisible = true;
+    if (this.panelEmbed) {
+      this.convEmbedVisible = true;
+    } else {
+      this.convMenuVisible = true;
+    }
+  }
+
+  closeConvMenu(): void {
+    this.convMenuVisible = false;
+    this.convEmbedVisible = false;
   }
 
   getConvBaseLabelOf(base: number): string {
@@ -201,7 +220,7 @@ export struct ConvPanel {
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
         .onClick(() => {
           this.setConvBase(base);
-          this.convMenuVisible = false;
+          this.closeConvMenu();
         })
       }, (base: number) => base.toString())
     }
@@ -296,6 +315,17 @@ export struct ConvPanel {
           onClose: (): void => { this.closeDetail(); },
           onCopyRow: (rowId: string, text: string, tapX: number, tapY: number): void => { this.copyRowValue(rowId, text, tapX, tapY); }
         })
+
+        EmbeddedActionSheet({
+          sheetVisible: this.panelEmbed && this.convEmbedVisible,
+          sheetTitle: '选择进制',
+          sheetWidth: 480,
+          onClose: (): void => {
+            this.closeConvMenu();
+          }
+        }) {
+          this.ConvBaseSheetBuilder()
+        }
       }
       .width('100%')
       .height('100%')

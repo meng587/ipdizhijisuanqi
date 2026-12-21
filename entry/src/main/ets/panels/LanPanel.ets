@@ -2,6 +2,7 @@ import { appColor } from '../theme/ThemeManager';
 import { curves } from '@kit.ArkUI';
 import { SectionLabel, InputError } from '../ui/components/SectionLabel';
 import { PanelScaffold } from '../ui/components/PanelScaffold';
+import { EmbeddedActionSheet } from '../ui/components/EmbeddedActionSheet';
 import { PanelServices } from '../ui/PanelServices';
 import { performCopy, CopyFeedback } from '../ui/CopyUtil';
 import { tickHaptic as doTickHaptic } from '../ui/HapticsUtil';
@@ -10,7 +11,8 @@ import { parseIpToBytes, ipBytesToInt, intToIpText, prefixToMaskInt } from '../m
 
 @Component
 export struct LanPanel {
-  @Consume('funcPage') funcPage: number;
+  @Consume('funcPage') @Watch('onFuncPageChange') funcPage: number;
+  @Consume('panelEmbed') panelEmbed: boolean;
   services: PanelServices = new PanelServices();
   @State lanSubnetText: string = '';
   @State lanDetecting: boolean = false;
@@ -21,9 +23,17 @@ export struct LanPanel {
   @State lanTotalCount: number = 0;
   @State lanHosts: LanHostResult[] = [];
   @State lanActionVisible: boolean = false;
+  @State lanSheetVisible: boolean = false;
   @State lanActionIp: string = '';
   @State lanActionPort: number = 0;
   private lanScanner: LanScanner = new LanScanner();
+
+  onFuncPageChange(): void {
+    if (this.funcPage !== 8) {
+      this.lanActionVisible = false;
+      this.lanSheetVisible = false;
+    }
+  }
 
   aboutToAppear(): void {
     this.services.setOpenHandler(8, (): void => {
@@ -196,6 +206,7 @@ export struct LanPanel {
       .onClick(() => {
         const ip: string = this.lanActionIp;
         this.lanActionVisible = false;
+        this.lanSheetVisible = false;
         setTimeout(() => {
           this.openScanFromLan(ip);
         }, 250);
@@ -231,6 +242,7 @@ export struct LanPanel {
         const ip: string = this.lanActionIp;
         const port: number = this.lanActionPort;
         this.lanActionVisible = false;
+        this.lanSheetVisible = false;
         setTimeout(() => {
           this.openTelnetFromLan(ip, port);
         }, 250);
@@ -266,6 +278,7 @@ export struct LanPanel {
         const ip: string = this.lanActionIp;
         const port: number = this.lanActionPort;
         this.lanActionVisible = false;
+        this.lanSheetVisible = false;
         setTimeout(() => {
           this.openPingFromLan(ip, port);
         }, 250);
@@ -300,6 +313,7 @@ export struct LanPanel {
       .onClick(() => {
         const ip: string = this.lanActionIp;
         this.lanActionVisible = false;
+        this.lanSheetVisible = false;
         this.copyRowValue(`lan_${ip}`, ip, -1, -1);
       })
       Row({ space: 12 }) {
@@ -332,6 +346,7 @@ export struct LanPanel {
       .onClick(() => {
         const ip: string = this.lanActionIp;
         this.lanActionVisible = false;
+        this.lanSheetVisible = false;
         setTimeout(() => {
           this.openAddWolFromLan(ip);
         }, 250);
@@ -479,6 +494,9 @@ export struct LanPanel {
                     this.lanActionIp = item.ip;
                     this.lanActionPort = item.openPort;
                     this.lanActionVisible = true;
+                    if (!this.panelEmbed) {
+                      this.lanSheetVisible = true;
+                    }
                   })
                   .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
                 }, (item: LanHostResult, index: number) => `${index}_${item.ip}_${item.openPort}`)
@@ -505,7 +523,7 @@ export struct LanPanel {
               .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
               .margin({ top: 12 })
               .alignItems(HorizontalAlign.Start)
-              .bindSheet($$this.lanActionVisible, this.LanActionSheetBuilder(), {
+              .bindSheet($$this.lanSheetVisible, this.LanActionSheetBuilder(), {
                 detents: [SheetSize.FIT_CONTENT],
                 backgroundColor: appColor('page_bg_color'),
                 maskColor: '#66000000',
@@ -526,6 +544,16 @@ export struct LanPanel {
           .border({ width: 1, color: appColor('card_border_color') })
           .shadow({ radius: 12, color: appColor('card_shadow_color'), offsetY: 4 })
           .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 })).animation({ curve: curves.springMotion(0.4, 0.9) }))
+        }
+
+        EmbeddedActionSheet({
+          sheetVisible: this.panelEmbed && this.lanActionVisible,
+          onClose: (): void => {
+            this.lanActionVisible = false;
+            this.lanSheetVisible = false;
+          }
+        }) {
+          this.LanActionSheetBuilder()
         }
       }
       .width('100%')
