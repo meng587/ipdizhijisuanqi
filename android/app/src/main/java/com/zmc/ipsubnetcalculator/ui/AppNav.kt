@@ -22,6 +22,7 @@ import com.zmc.ipsubnetcalculator.ui.screens.TelnetScreen
 import com.zmc.ipsubnetcalculator.ui.screens.UdpScreen
 import com.zmc.ipsubnetcalculator.ui.screens.UnitConvScreen
 import com.zmc.ipsubnetcalculator.ui.screens.WhoisScreen
+import com.zmc.ipsubnetcalculator.ui.screens.WifiScreen
 import com.zmc.ipsubnetcalculator.ui.screens.WolScreen
 
 @Composable
@@ -32,6 +33,12 @@ fun AppNav() {
             HomeScreen(onOpenFunc = { func -> nav.navigate(func.route) })
         }
         composable("conv") { ConvScreen(onBack = { nav.popBackStack() }) }
+        composable("wifi") {
+            WifiScreen(
+                onBack = { nav.popBackStack() },
+                onOpenLan = { nav.navigate("lan") }
+            )
+        }
         composable("split") { SplitScreen(onBack = { nav.popBackStack() }) }
         composable(
             "dns?scan={scan}&telnet={telnet}&ping={ping}",

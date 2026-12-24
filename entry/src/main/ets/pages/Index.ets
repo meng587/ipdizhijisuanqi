@@ -52,12 +52,13 @@ import { UdpPanel } from '../panels/UdpPanel';
 import { HttpPanel } from '../panels/HttpPanel';
 import { UnitConvPanel } from '../panels/UnitConvPanel';
 import { CertPanel } from '../panels/CertPanel';
+import { WifiPanel } from '../panels/WifiPanel';
 
-const DEFAULT_FUNC_ORDER: number[] = [0, 1, 2, 8, 6, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14];
+const DEFAULT_FUNC_ORDER: number[] = [0, 1, 2, 8, 6, 3, 4, 5, 7, 15, 9, 10, 11, 12, 13, 14];
 const FUNC_ITEM_INTERVAL: number = 86;
 const CARD_TARGET_NONE: number = -2;
 const CARD_FUNC_PAGE_HOME: number = -1;
-const CARD_FUNC_PAGE_MAX: number = 14;
+const CARD_FUNC_PAGE_MAX: number = 15;
 
 @Entry
 @Component
@@ -452,6 +453,9 @@ struct Index {
     if (page === 14) {
       return '证书查询';
     }
+    if (page === 15) {
+      return 'WiFi 信息';
+    }
     return 'IP 查询';
   }
 
@@ -498,6 +502,9 @@ struct Index {
     if (page === 14) {
       return 'TLS/SSL 证书详情查询，含有效期与指纹';
     }
+    if (page === 15) {
+      return '查看当前 WiFi 名称、信号强度、频段速率与网关';
+    }
     return '本机 IP 与公网 IP 归属地查询';
   }
 
@@ -543,6 +550,9 @@ struct Index {
     }
     if (page === 14) {
       return $r('sys.symbol.lock_shield');
+    }
+    if (page === 15) {
+      return $r('sys.symbol.wifi');
     }
     return $r('sys.symbol.magnifyingglass_circle');
   }
@@ -906,7 +916,7 @@ struct Index {
         .fontWeight(FontWeight.Bold)
         .fontColor(appColor('text_primary_color'))
         .width('100%')
-      Text('15 个网络工具，按使用场景分组')
+      Text('16 个网络工具，按使用场景分组')
         .fontSize(11.5)
         .fontColor(appColor('text_secondary_color'))
         .width('100%')
@@ -928,10 +938,10 @@ struct Index {
         })
       Scroll() {
         Column() {
-          this.ToolboxSideGroup('常用查询', this.filterFuncPages([7, 2, 10, 9, 14]))
+          this.ToolboxSideGroup('常用查询', this.filterFuncPages([7, 15, 2, 10, 9, 14]))
           this.ToolboxSideGroup('探测与诊断', this.filterFuncPages([3, 5, 4, 12, 11, 8]))
           this.ToolboxSideGroup('计算与设备', this.filterFuncPages([1, 0, 13, 6]))
-          if (this.filterFuncPages([7, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
+          if (this.filterFuncPages([7, 15, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
             Text('没有匹配的工具')
               .fontSize(12)
               .fontColor(appColor('text_secondary_color'))
@@ -980,6 +990,7 @@ struct Index {
           HttpPanel({ services: this.panelServices })
           UnitConvPanel({ services: this.panelServices })
           CertPanel({ services: this.panelServices })
+          WifiPanel({ services: this.panelServices })
         } else {
           Text('请选择左侧工具')
             .fontSize(13)
@@ -1926,7 +1937,7 @@ struct Index {
                                 .fontSize(24)
                                 .fontWeight(FontWeight.Bold)
                                 .fontColor(appColor('text_primary_color'))
-                              Text('15 个网络工具，按使用场景分组')
+                              Text('16 个网络工具，按使用场景分组')
                                 .fontSize(12)
                                 .fontColor(appColor('text_secondary_color'))
                                 .margin({ top: 4 })
@@ -1952,10 +1963,10 @@ struct Index {
                             .onChange((value: string) => {
                               this.funcSearchText = value;
                             })
-                          this.FuncGroup('常用查询', this.filterFuncPages([7, 2, 10, 9, 14]))
+                          this.FuncGroup('常用查询', this.filterFuncPages([7, 15, 2, 10, 9, 14]))
                           this.FuncGroup('探测与诊断', this.filterFuncPages([3, 5, 4, 12, 11, 8]))
                           this.FuncGroup('计算与设备', this.filterFuncPages([1, 0, 13, 6]))
-                          if (this.filterFuncPages([7, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
+                          if (this.filterFuncPages([7, 15, 2, 10, 9, 14, 3, 5, 4, 12, 11, 8, 1, 0, 13, 6]).length === 0) {
                             Text('没有匹配的工具')
                               .fontSize(13)
                               .fontColor(appColor('text_secondary_color'))
@@ -2211,6 +2222,7 @@ struct Index {
         HttpPanel({ services: this.panelServices })
         UnitConvPanel({ services: this.panelServices })
         CertPanel({ services: this.panelServices })
+        WifiPanel({ services: this.panelServices })
       }
       this.BurstArea()
             }

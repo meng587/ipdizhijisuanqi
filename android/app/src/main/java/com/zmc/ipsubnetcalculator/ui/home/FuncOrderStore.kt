@@ -6,7 +6,7 @@ import android.content.Context
 object FuncOrderStore {
     private const val PREFS_NAME = "func_order_store"
     private const val KEY_ORDER = "func_order"
-    private val DEFAULT_ORDER = listOf(0, 1, 2, 8, 6, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14)
+    private val DEFAULT_ORDER = listOf(0, 1, 2, 8, 6, 3, 4, 5, 7, 15, 9, 10, 11, 12, 13, 14)
 
     fun load(context: Context): List<Int> {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

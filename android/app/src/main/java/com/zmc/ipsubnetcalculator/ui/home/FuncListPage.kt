@@ -38,7 +38,7 @@ import com.zmc.ipsubnetcalculator.ui.theme.AppColors
 import com.zmc.ipsubnetcalculator.ui.theme.LocalAppColors
 
 private val TOOL_GROUPS = listOf(
-    "常用查询" to listOf(7, 2, 10, 9, 14),
+    "常用查询" to listOf(7, 15, 2, 10, 9, 14),
     "探测与诊断" to listOf(3, 5, 4, 12, 11, 8),
     "计算与设备" to listOf(1, 0, 13, 6)
 )
@@ -64,7 +64,7 @@ fun FuncListPage(onOpenFunc: (FuncDef) -> Unit, onScrollDelta: (Int) -> Unit) {
             color = c.textPrimary
         )
         Text(
-            text = "15 个网络工具，按使用场景分组",
+            text = "16 个网络工具，按使用场景分组",
             fontSize = 12.sp,
             color = c.textSecondary,
             modifier = Modifier

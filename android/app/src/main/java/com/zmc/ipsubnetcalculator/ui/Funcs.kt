@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** 功能注册表：与鸿蒙版 FUNC_LABELS/卡片描述一致（默认顺序 = DEFAULT_FUNC_ORDER） */
@@ -42,7 +43,8 @@ val FUNCS: List<FuncDef> = listOf(
     FuncDef(11, "UDP 测试", "发送 UDP 报文并等待回包，支持 Hex 与文本", "udp", Icons.Outlined.SwapHoriz),
     FuncDef(12, "HTTP 测试", "发送自定义 HTTP(S) 请求，查看状态码与响应", "http", Icons.Outlined.Http),
     FuncDef(13, "数值转换", "数据容量、带宽速率与文本编码互转", "unitconv", Icons.Outlined.SwapVert),
-    FuncDef(14, "证书查询", "TLS/SSL 证书详情查询，含有效期与指纹", "cert", Icons.Outlined.Verified)
+    FuncDef(14, "证书查询", "TLS/SSL 证书详情查询，含有效期与指纹", "cert", Icons.Outlined.Verified),
+    FuncDef(15, "WiFi 信息", "查看当前 WiFi 名称、信号强度、频段速率与网关", "wifi", Icons.Outlined.Wifi)
 )
 
 fun findFunc(id: Int): FuncDef {
